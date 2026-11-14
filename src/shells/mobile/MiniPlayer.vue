@@ -25,9 +25,12 @@ watch(current, (now) => now && (song.value = now))
 // Nothing loaded: shown empty, unless it's set to hide then (Display settings).
 const shown = computed(() => !!current.value || !appearance.hideEmptyMiniPlayer)
 const empty = computed(() => !current.value && !appearance.hideEmptyMiniPlayer)
-const done = computed(() => (nowPlaying.state?.duration ? position.value / nowPlaying.state.duration : 0))
-// A jump (back from the background, another device's position): the line slides there.
-const sliding = useSlide(done, () => 1)
+// The line moves on once a second (a couple of pixels), not with every tick of the position: each change is a frame the
+// phone draws, and 4 a second, out of step with the playing bars, cost it a few points of a core while playing.
+const second = computed(() => Math.floor(position.value))
+const done = computed(() => (nowPlaying.state?.duration ? second.value / nowPlaying.state.duration : 0))
+// A jump (back from the background, another device's position, a seek): the line slides there. Not each second's step.
+const sliding = useSlide(second, () => Math.max(300, nowPlaying.state?.duration ?? 0))
 
 // A long press: the player's menu, with the song at its top (nothing loaded: Connect device only).
 const press = useLongPress(() => {

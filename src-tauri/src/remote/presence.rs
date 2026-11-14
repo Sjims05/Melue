@@ -1,8 +1,13 @@
-//! Which of your devices are online: each running Melue writes `.melue/devices/<device id>.json` on the share every
-//! minute (its name, a computer or a phone, its version, whether others may play on it, and where it can be reached:
-//! its network addresses and its server's port), and once more when it closes
-//! (offline). A device whose file the share wrote in the last few minutes (the share's clock, the same for all) is
-//! online. Settings, Across devices, lists them.
+//! Your devices: each Melue writes `.melue/devices/<device id>.json` on the share when something about it changes (it
+//! starts, its network addresses change, its name or "Let other devices play here" changes) and when it quits: its
+//! name, a computer or a phone, its version, whether others may play on it, where it can be reached (its network
+//! addresses and its server's port), and whether it's running. Not every minute: that was a write to the share around
+//! the clock, which kept a NAS's disks from ever sleeping and woke a phone's Wi-Fi each time.
+//!
+//! Whether one is online now is asked of the device itself (its `/ping`, as Connect device does), when the devices are
+//! listed (Across devices, Connect device): the file only says it's running, and a phone swiped away, or a Melue that
+//! crashed, never says it stopped. Running but not answering: offline, and Connect device says a firewall may be in
+//! the way. Settings, Across devices, lists them.
 
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::Mutex;
@@ -19,12 +24,9 @@ use crate::guard::Locked;
 
 /// The devices' files on the share.
 const DIR: &str = ".melue/devices";
-/// How often a running device says it's there. Not more often: each time is a write to the share, which keeps a
-/// phone's Wi-Fi and the share's disks awake.
-const HEARTBEAT: Duration = Duration::from_secs(60);
-/// Online: its file written this recently (two heartbeats missed, a slow share). A phone can't say it's leaving when
-/// it's swiped away: it shows offline after this.
-pub const ONLINE_MS: i64 = 3 * 60_000;
+/// How often this device looks at whether its file needs writing again (its addresses changed, or the last write
+/// failed): here only, nothing on the share unless it does.
+const LOOK_EVERY: Duration = Duration::from_secs(60);
 
 /// A device's file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,7 +39,8 @@ pub struct Presence {
     pub version: String,
     /// When it wrote this (its own clock).
     pub seen_ms: i64,
-    /// False: it closed (said so on its way out).
+    /// It's running (false: it said it quit). Whether it answers now is asked of it (`with_answers`). (Named "online"
+    /// in the file, as older Melues wrote and read it.)
     pub online: bool,
     /// "Let other devices play here".
     pub allow: Allow,
@@ -55,8 +58,10 @@ pub struct Device {
     pub id: String,
     pub name: String,
     pub kind: String,
+    /// Online: it answered just now (`with_answers`); before asking, that its file says it's running.
     pub online: bool,
-    /// When it was last there, on this device's clock.
+    /// When it was last there, on this device's clock: now when it answered, else when it last wrote its file (it
+    /// started or quit, or changed something).
     pub last_seen_ms: i64,
     pub allow: Allow,
     pub addresses: Vec<String>,
@@ -65,30 +70,57 @@ pub struct Device {
     pub this: bool,
 }
 
-/// The devices, from their files and when the share wrote each (`files`), as seen by device `me` at `now_ms` (its
-/// clock): this one first, then the online ones, then the newest.
-pub fn devices(files: &[(Presence, i64)], me: &str, now_ms: i64) -> Vec<Device> {
+/// The devices, from their files and when the share wrote each (`files`), as seen by device `me` (this one online;
+/// the others as their files say: running or not, see `with_answers`): this one first, then the online ones, then the
+/// newest.
+pub fn devices(files: &[(Presence, i64)], me: &str) -> Vec<Device> {
     // How far the share's clock is ahead of this device's: from this device's own file.
     let ahead = files.iter().find(|(p, _)| p.device_id == me).map_or(0, |(p, written)| written - p.seen_ms);
     let mut all: Vec<Device> = files
         .iter()
-        .map(|(p, written)| {
-            let last_seen_ms = written - ahead;
-            Device {
-                id: p.device_id.clone(),
-                name: p.name.clone(),
-                kind: p.kind.clone(),
-                online: p.online && now_ms - last_seen_ms <= ONLINE_MS,
-                last_seen_ms,
-                allow: p.allow,
-                addresses: p.addresses.clone(),
-                port: p.port,
-                this: p.device_id == me,
-            }
+        .map(|(p, written)| Device {
+            id: p.device_id.clone(),
+            name: p.name.clone(),
+            kind: p.kind.clone(),
+            online: p.online || p.device_id == me,
+            last_seen_ms: written - ahead,
+            allow: p.allow,
+            addresses: p.addresses.clone(),
+            port: p.port,
+            this: p.device_id == me,
         })
         .collect();
-    all.sort_by(|a, b| b.this.cmp(&a.this).then(b.online.cmp(&a.online)).then(b.last_seen_ms.cmp(&a.last_seen_ms)));
+    sort(&mut all);
     all
+}
+
+/// This one first, then the online ones, then the newest.
+fn sort(devices: &mut [Device]) {
+    devices.sort_by(|a, b| b.this.cmp(&a.this).then(b.online.cmp(&a.online)).then(b.last_seen_ms.cmp(&a.last_seen_ms)));
+}
+
+/// The devices as they are now: each other one that's running asked whether it's there (all at once, a couple of
+/// seconds at most), online only when it answered (`last_seen_ms` now). Those not running aren't asked.
+pub fn with_answers(app: &AppHandle, mut devices: Vec<Device>) -> Vec<Device> {
+    let now = now_ms();
+    let asking: Vec<(usize, std::thread::JoinHandle<bool>)> = devices
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| !d.this && d.online)
+        .map(|(i, d)| {
+            let (app, device) = (app.clone(), d.clone());
+            (i, std::thread::spawn(move || super::server::answers(&app, &device).is_ok()))
+        })
+        .collect();
+    for (i, asked) in asking {
+        let answered = asked.join().unwrap_or(false);
+        devices[i].online = answered;
+        if answered {
+            devices[i].last_seen_ms = now;
+        }
+    }
+    sort(&mut devices);
+    devices
 }
 
 /// This device's file now.
@@ -138,7 +170,7 @@ fn read_all(share: &dyn Share) -> Result<Vec<(Presence, i64)>, String> {
         Err(e) => Err(e.to_string()),
     };
     let mut all: Vec<(Presence, i64)> =
-        list(DIR)?.into_iter().filter_map(|e| Some((serde_json::from_slice::<Presence>(&share.read(&e.path).ok()?).ok()?, e.modified_ms))).collect();
+        list(DIR)?.into_iter().filter_map(|e| Some((serde_json::from_slice::<Presence>(&share.read_listed(&e).ok()?).ok()?, e.modified_ms))).collect();
     // A device from before devices said they're online (an older Melue, one removed since): known from its library
     // data, so it can be seen, and forgotten.
     #[derive(Deserialize)]
@@ -153,7 +185,7 @@ fn read_all(share: &dyn Share) -> Result<Vec<(Presence, i64)>, String> {
         if all.iter().any(|(p, _)| entry.name == format!("{}.json", p.device_id)) {
             continue;
         }
-        let Some(data) = share.read(&entry.path).ok().and_then(|bytes| serde_json::from_slice::<Data>(&bytes).ok()) else { continue };
+        let Some(data) = share.read_listed(&entry).ok().and_then(|bytes| serde_json::from_slice::<Data>(&bytes).ok()) else { continue };
         let kind = if data.mobile.is_some() { "phone" } else { "computer" };
         let presence = Presence {
             device_id: data.device_id,
@@ -199,67 +231,87 @@ fn may_use_share(app: &AppHandle) -> bool {
         && !library.sync_settings().is_ok_and(|s| crate::sync::mobile::waits_for_wifi(app, &s))
 }
 
-/// Says this device is there now (and, `online` false, that it's leaving).
-fn announce(app: &AppHandle, online: bool) {
+/// Writes this device's file (`online` false: it's quitting). Whether it's on the share now.
+fn announce(app: &AppHandle, online: bool) -> bool {
     if !may_use_share(app) {
-        return;
+        return false;
     }
-    if let Err(e) = crate::sync::shared::with_share(app, |share| write(app, share, online)) {
-        eprintln!("melue: devices: can't say this device is {}: {e}", if online { "online" } else { "leaving" });
+    match crate::sync::shared::with_share(app, |share| write(app, share, online)) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("melue: devices: can't say this device is {}: {e}", if online { "running" } else { "leaving" });
+            false
+        }
     }
 }
 
-/// The heartbeat's wake-up: a change to tell the others now.
+/// What the file says, apart from when it was written: whether writing it again would tell the others anything.
+fn what_it_says(p: &Presence) -> Presence {
+    Presence { seen_ms: 0, ..p.clone() }
+}
+
+/// The presence thread's wake-up: a change to tell the others now.
 static SOON: Mutex<Option<Sender<()>>> = Mutex::new(None);
 
-/// Tells the others now (a setting changed), not at the next heartbeat.
+/// Tells the others now (a setting changed; the server is taking connections), not at the next look.
 pub fn announce_soon() {
     if let Some(soon) = SOON.locked().as_ref() {
         let _ = soon.send(());
     }
 }
 
-/// Melue is closing: the others hear it's gone (not a few minutes later).
+/// Melue is closing: the others hear it's gone.
 pub fn leave(app: &AppHandle) {
     announce(app, false);
 }
 
-/// The heartbeat (setup): this device's file now, then every minute.
+/// The presence thread (setup): this device's file now, then again only when what it says changes (looked at here
+/// every minute: its addresses, another network), when asked (`announce_soon`), or until a write gets through (the
+/// share away, or not set up yet).
 pub fn start(app: &AppHandle) {
     let (sender, wake) = mpsc::channel::<()>();
     *SOON.locked() = Some(sender);
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-presence".into())
-        .spawn(move || crate::guard::keep_running("presence", move || loop {
-            announce(&app, true);
-            match wake.recv_timeout(HEARTBEAT) {
-                Ok(()) | Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return,
+        .spawn(move || crate::guard::keep_running("presence", move || {
+            // What's on the share now (None: nothing written yet, or the last write failed).
+            let mut written: Option<Presence> = None;
+            let mut asked = true;
+            loop {
+                let now = this_device(&app, true).ok().map(|p| what_it_says(&p));
+                if asked || now.is_none() || now != written {
+                    written = if announce(&app, true) { now } else { None };
+                }
+                asked = match wake.recv_timeout(LOOK_EVERY) {
+                    Ok(()) => true,
+                    Err(RecvTimeoutError::Timeout) => false,
+                    Err(RecvTimeoutError::Disconnected) => return,
+                };
             }
         }))
         .expect("the presence thread");
 }
 
-/// Your devices: this one first, then the online ones.
+/// Your devices as their files say (the others: running or not; see `with_answers`): this one first.
 pub fn all(app: &AppHandle) -> Result<Vec<Device>, String> {
     if !app.state::<Library>().sync_available()? {
         return Ok(Vec::new());
     }
     let me = handoff::device_id(&app.state::<Library>())?;
     let files = crate::sync::shared::with_share(app, read_all)?;
-    Ok(devices(&files, &me, now_ms()))
+    Ok(devices(&files, &me))
 }
 
-/// One of your devices, by its id.
+/// One of your devices, by its id (as its file says).
 pub fn device(app: &AppHandle, id: &str) -> Result<Option<Device>, String> {
     Ok(all(app)?.into_iter().find(|d| d.id == id))
 }
 
-/// Your devices (Across devices).
+/// Your devices (Across devices, Connect device), online as they answer now.
 #[tauri::command(async)]
 pub fn remote_devices(app: AppHandle) -> Result<Vec<Device>, String> {
-    all(&app)
+    Ok(with_answers(&app, all(&app)?))
 }
 
 #[cfg(test)]
@@ -281,20 +333,30 @@ mod tests {
     }
 
     #[test]
-    fn online_on_the_shares_clock() {
+    fn running_as_the_files_say_on_the_shares_clock() {
         // The share's clock is 5 s ahead of this device's (its own file says so).
         let files = [
             (file("me", 1_000_000, true), 1_005_000),
-            // Written by the share half a minute ago: online.
-            (file("phone", 0, true), 1_005_000 - 30_000),
-            // Ten minutes ago: offline, though its file says online (it stopped without saying).
-            (file("laptop", 0, true), 1_005_000 - 600_000),
-            // Just now, but it said it's leaving.
+            // Running since its start an hour ago (no file written since: none needed): running, however old.
+            (file("phone", 0, true), 1_005_000 - 3_600_000),
+            // It said it's leaving.
             (file("old pc", 0, false), 1_005_000),
+            // This device's own file isn't needed to be there: this one is always online.
         ];
-        let seen = devices(&files, "me", 1_000_000);
+        let seen = devices(&files, "me");
         let line: Vec<(&str, bool, bool)> = seen.iter().map(|d| (d.id.as_str(), d.online, d.this)).collect();
-        assert_eq!(line, [("me", true, true), ("phone", true, false), ("old pc", false, false), ("laptop", false, false)]);
-        assert_eq!(seen[1].last_seen_ms, 1_000_000 - 30_000, "on this device's clock");
+        assert_eq!(line, [("me", true, true), ("phone", true, false), ("old pc", false, false)]);
+        assert_eq!(seen[1].last_seen_ms, 1_000_000 - 3_600_000, "when it wrote its file, on this device's clock");
+    }
+
+    #[test]
+    fn a_file_is_written_again_only_when_it_says_something_new() {
+        let now = file("me", 1_000, true);
+        let later = Presence { seen_ms: 61_000, ..now.clone() };
+        assert_eq!(what_it_says(&now), what_it_says(&later), "only its time: nothing to write");
+        let moved = Presence { addresses: vec!["10.0.0.4".into()], ..later.clone() };
+        assert_ne!(what_it_says(&now), what_it_says(&moved), "another network: written");
+        let renamed = Presence { name: "Laptop".into(), ..later };
+        assert_ne!(what_it_says(&now), what_it_says(&renamed));
     }
 }

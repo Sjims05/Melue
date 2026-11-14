@@ -69,6 +69,12 @@ pub fn waits_for_wifi(app: &AppHandle, settings: &SyncSettings) -> bool {
     !settings.sync_on_metered && metered(app)
 }
 
+/// On a metered connection without "Everything": what Melue fetches by itself beyond the small things waits for Wi-Fi
+/// (a Spotify playlist read again: its pages, a few hundred kB each time).
+pub fn bigger_things_wait(app: &AppHandle, settings: &SyncSettings) -> bool {
+    !(settings.sync_on_metered && settings.copy_on_metered) && metered(app)
+}
+
 /// How much a sync on a metered connection may copy now (`planned`: its songs' bytes; `asked`: the user said to copy
 /// on mobile data; `by_hand`: Sync now), and what to offer when it copies less than planned.
 pub fn copy_budget(library: &Library, settings: &SyncSettings, planned: u64, asked: bool, by_hand: bool) -> Result<(Option<u64>, Option<MobileOffer>)> {

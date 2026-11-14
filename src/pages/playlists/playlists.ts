@@ -117,5 +117,5 @@ const lastRead = new Map<number, number>()
 export async function readSpotify(id: number, now = false): Promise<boolean> {
   if (!now && Date.now() - (lastRead.get(id) ?? 0) < READ_AGAIN_MS) return false
   lastRead.set(id, Date.now())
-  return library.updateSpotifyPlaylists(id)
+  return library.updateSpotifyPlaylists(id, now)
 }

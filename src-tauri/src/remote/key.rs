@@ -56,9 +56,38 @@ fn signature(key: &[u8], device: &str, at_ms: i64, request: &str) -> String {
     hex::encode(mac.finalize().into_bytes())
 }
 
-/// The proof for `request` (e.g. "GET /ping") from `device` at `at_ms`: "device.time.signature".
+/// The proof for `request` (e.g. "GET /ping") from `device` at `at_ms`: "device.time.signature". Never the same twice
+/// from this Melue (two in the same millisecond: the second a millisecond on), as a proof is good only once.
 pub fn proof(key: &[u8], device: &str, at_ms: i64, request: &str) -> String {
+    static LAST: Mutex<i64> = Mutex::new(0);
+    let at_ms = {
+        let mut last = LAST.locked();
+        // Just made one at this time (or the one after): a millisecond on. Any other time is taken as given.
+        *last = if at_ms <= *last && *last - at_ms < 1_000 { *last + 1 } else { at_ms };
+        *last
+    };
     format!("{device}.{at_ms}.{}", signature(key, device, at_ms, request))
+}
+
+/// Proofs already used (their signature, and their time): a proof is good once, so one seen on the network can't be
+/// sent again (to play here) for the minutes it's good for.
+static USED: Mutex<Vec<(String, i64)>> = Mutex::new(Vec::new());
+
+/// As [`check`], and a proof used before isn't good again. For the server's requests.
+pub fn check_once(key: &[u8], proof: &str, request: &str, now_ms: i64) -> Option<String> {
+    let device = check(key, proof, request, now_ms)?;
+    let (signature, at) = {
+        let mut parts = proof.rsplitn(3, '.');
+        (parts.next()?.to_string(), parts.next()?.parse::<i64>().ok()?)
+    };
+    let mut used = USED.locked();
+    // Those too old to be good any more can go: they'd be refused anyway.
+    used.retain(|(_, at)| now_ms - at <= GOOD_FOR_MS);
+    if used.iter().any(|(seen, _)| *seen == signature) {
+        return None;
+    }
+    used.push((signature, at));
+    Some(device)
 }
 
 /// The device a proof comes from, when it's good for `request` at `now_ms`.
@@ -97,5 +126,18 @@ mod tests {
         assert_eq!(check(&key, &proof, "POST /play", 1_000_000), None, "another request");
         assert_eq!(check(&key, &proof, "GET /ping", 1_000_000 + 10 * 60_000), None, "too old");
         assert_eq!(check(&key, &proof.replace("phone-1", "laptop"), "GET /ping", 1_000_000), None, "another device");
+    }
+
+    #[test]
+    fn a_proof_is_good_only_once() {
+        let key = [9u8; 32];
+        let now = crate::library::now_ms();
+        let first = proof(&key, "phone-once", now, "GET /control");
+        assert_eq!(check_once(&key, &first, "GET /control", now).as_deref(), Some("phone-once"));
+        assert_eq!(check_once(&key, &first, "GET /control", now + 1_000), None, "the same proof again: someone replaying it");
+        // Made in the same millisecond, the next one is still another proof.
+        let second = proof(&key, "phone-once", now, "GET /control");
+        assert_ne!(first, second);
+        assert_eq!(check_once(&key, &second, "GET /control", now + 1_000).as_deref(), Some("phone-once"));
     }
 }

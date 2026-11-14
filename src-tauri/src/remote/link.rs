@@ -237,7 +237,7 @@ pub async fn remote_play_on(app: AppHandle, id: String) -> Result<Connected, Str
         let library = here.state::<Library>();
         let Some(folder) = library.synced_folder()? else { return Ok(()) };
         let Some((playback, _)) = handoff::playing_here(&here, &library, &folder)? else { return Ok(()) };
-        remote_command(here.clone(), Command::Load { queue: playback.queue, index: playback.index, position: playback.position_s, playing: playback.playing })?;
+        remote_command(here.clone(), Command::Load { queue: playback.queue, index: playback.index, position: playback.position_s, playing: playback.playing, list: playback.list })?;
         *here.state::<Remote>().2.locked() = Some(here.native_audio().get_queue()?.items);
         here.native_audio().pause()
     })
@@ -287,7 +287,9 @@ fn take_over(app: &AppHandle, move_here: bool) -> Result<(), String> {
             }
         };
         let player = app.native_audio();
-        player.set_queue(items, index, state.position, None)?;
+        // The list it plays from there, as this device has it: it plays from it here too.
+        let source = state.list.as_ref().and_then(|list| library.shared_list_here(list).ok().flatten());
+        player.set_queue(items, index, state.position, source)?;
         player.set_shuffle(state.shuffle)?;
         player.set_repeat_mode(&state.repeat)?;
         if move_here {
@@ -324,7 +326,7 @@ pub fn remote_load(app: AppHandle, ids: Vec<i64>, index: usize, playing: bool) -
     }
     let index = ids[..index].iter().filter(|id| paths.contains_key(id)).count();
     let queue = ids.iter().filter_map(|id| paths.get(id).cloned()).collect();
-    remote_command(app.clone(), Command::Load { queue, index, position: 0.0, playing })
+    remote_command(app.clone(), Command::Load { queue, index, position: 0.0, playing, list: None })
 }
 
 /// Plays a list (a play source here: "playlist:12", "album:3"…) on the device connected to: its own copy of it, its
@@ -417,7 +419,7 @@ pub fn remote_send_playing(app: AppHandle) -> Result<(), String> {
     let (playback, _) = handoff::playing_here(&app, &library, &folder)?.ok_or("nothing that’s on the share plays here")?;
     remote_command(
         app.clone(),
-        Command::Load { queue: playback.queue, index: playback.index, position: playback.position_s, playing: playback.playing },
+        Command::Load { queue: playback.queue, index: playback.index, position: playback.position_s, playing: playback.playing, list: playback.list },
     )
 }
 

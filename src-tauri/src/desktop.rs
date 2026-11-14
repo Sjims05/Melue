@@ -113,26 +113,29 @@ pub(crate) fn show_window(app: &AppHandle) {
     }
 }
 
-/// The tray's player items (the window follows: the player tells it, as with media keys).
+/// A player key from anywhere (shortcuts.rs): "next", "previous", or play / pause (the window follows: the player
+/// tells it, as with media keys). Off the caller's thread (the main one): the player waits for a song to open, up to
+/// half a second (longer with its file on a drive that's asleep), and the window stood still meanwhile.
 pub(crate) fn player(app: &AppHandle, action: &str) {
     use tauri_plugin_native_audio::NativeAudioExt;
-    let audio = app.native_audio();
-    let done = match action {
-        "next" => audio.next(),
-        "previous" => audio.previous(),
-        _ if audio.get_state().is_ok_and(|s| s.is_playing) => audio.pause(),
-        _ => audio.play(),
-    };
-    if let Err(e) = done {
-        eprintln!("melue: tray: can't {action}: {e}");
-    }
+    let (app, action) = (app.clone(), action.to_string());
+    std::thread::spawn(move || {
+        let audio = app.native_audio();
+        let done = match action.as_str() {
+            "next" => audio.next(),
+            "previous" => audio.previous(),
+            _ if audio.get_state().is_ok_and(|s| s.is_playing) => audio.pause(),
+            _ => audio.play(),
+        };
+        if let Err(e) = done {
+            eprintln!("melue: shortcut: can't {action}: {e}");
+        }
+    });
 }
 
 /// Quit from the tray: where the song is now goes to the share first (like closing the window).
 pub(crate) fn quit(app: &AppHandle) {
-    crate::sync::handoff::save_now(app);
-    // The other devices hear at once that this one is gone.
-    crate::remote::presence::leave(app);
+    crate::leaving(app);
     app.exit(0);
 }
 

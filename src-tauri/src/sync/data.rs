@@ -340,7 +340,7 @@ pub fn read_device_files(share: &dyn Share) -> Result<Vec<DeviceData>> {
         .iter()
         .filter(|e| !e.is_dir && e.name.ends_with(".json"))
         .filter_map(|e| {
-            let data: DeviceData = serde_json::from_slice(&share.read(&e.path).ok()?).ok()?;
+            let data: DeviceData = serde_json::from_slice(&share.read_listed(e).ok()?).ok()?;
             Some(DeviceData { share_ms: e.modified_ms, ..data })
         })
         .collect())

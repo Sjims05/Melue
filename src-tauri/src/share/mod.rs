@@ -123,6 +123,13 @@ pub trait Share: Send + Sync {
         None
     }
 
+    /// A small file just listed (`entry`: its size and time as listed), read whole. A share may keep what it read and
+    /// answer again from that while the listing says the file is the same (an SMB share does: each device's files are
+    /// read at every library data sync, and most of them haven't changed).
+    fn read_listed(&self, entry: &Entry) -> ShareResult<Vec<u8>> {
+        self.read(&entry.path)
+    }
+
     /// A whole small file (state files, playlists).
     fn read(&self, path: &str) -> ShareResult<Vec<u8>> {
         let mut bytes = Vec::new();

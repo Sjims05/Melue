@@ -16,7 +16,9 @@ const EVERY: Duration = Duration::from_secs(5);
 /// Starts looking at the playing song.
 pub fn start(app: &AppHandle) {
     let app = app.clone();
-    let _ = std::thread::Builder::new().name("melue-played".into()).spawn(move || loop {
+    // Started again after a panic, like the other background work (guard.rs): or plays would only count once left,
+    // until Melue is restarted.
+    let _ = std::thread::Builder::new().name("melue-played".into()).spawn(move || crate::guard::keep_running("counting plays", move || loop {
         std::thread::sleep(EVERY);
         let Ok(state) = app.native_audio().get_state() else { continue };
         let (true, Some(track)) = (state.is_playing, state.current_id) else { continue };
@@ -29,5 +31,5 @@ pub fn start(app: &AppHandle) {
             Ok(false) => {}
             Err(e) => eprintln!("melue: can't count the play: {e}"),
         }
-    });
+    }));
 }

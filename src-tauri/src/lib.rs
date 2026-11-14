@@ -49,6 +49,33 @@ fn set_bar_icons(_app: tauri::AppHandle, _dark: bool) {
     }
 }
 
+/// How long quitting waits for its last words to the share.
+const LEAVING_AT_MOST: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Melue is quitting: where the song is now goes to the share, and the other devices hear at once that this one is
+/// gone. Not on the caller's thread (the main one), and waited for only a moment: with the share out of reach,
+/// connecting takes its timeouts (15 s and more), and Melue stood frozen that long. Its windows go first, so it's gone
+/// at once either way.
+pub(crate) fn leaving(app: &tauri::AppHandle) {
+    #[cfg(desktop)]
+    {
+        use tauri::Manager;
+        for window in app.webview_windows().values() {
+            let _ = window.hide();
+        }
+    }
+    let (done, wait) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        sync::handoff::save_now(&handle);
+        remote::presence::leave(&handle);
+        let _ = done.send(());
+    });
+    if wait.recv_timeout(LEAVING_AT_MOST).is_err() {
+        eprintln!("melue: quitting without waiting longer for the share");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Android: Melue's messages to Android's log and a log file on the phone (logging.rs).
@@ -201,9 +228,7 @@ pub fn run() {
                         return;
                     }
                     let _ = api;
-                    sync::handoff::save_now(window.app_handle());
-                    // The other devices hear at once that this one is gone.
-                    remote::presence::leave(window.app_handle());
+                    leaving(window.app_handle());
                     // Quitting: the whole app (the tray's player window would keep it running).
                     #[cfg(desktop)]
                     window.app_handle().exit(0);

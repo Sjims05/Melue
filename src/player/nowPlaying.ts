@@ -10,7 +10,7 @@
  * (moving, taking out, adding) is done on that device for now.
  */
 import { CircleAlert, MonitorSpeaker } from '@lucide/vue'
-import { computed, reactive, shallowRef, watch } from 'vue'
+import { computed, markRaw, reactive, shallowRef, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { artistParts, type Song } from '@/components/songs'
 import { listen } from '@tauri-apps/api/event'
@@ -23,6 +23,11 @@ import { player, type PlayerQueue, type PlayerState, type PlayerTrack, type Repe
 import { remote, type RemoteCommand, type RemoteState } from '@/library/remote'
 import { playingOn } from './playingOn'
 
+/**
+ * The queue and its songs are taken as they are (`markRaw`), not made reactive song by song: they're only ever replaced
+ * whole (a new queue, or a copy with a change), and a queue of thousands made deeply reactive cost a phone a tenth of a
+ * second or more at every song change. `tracks` is a reactive Map of plain songs, so a song added to it still shows.
+ */
 export const nowPlaying = reactive({
   state: null as PlayerState | null,
   /** When `state` came (ms): the position moves on from there while playing. */
@@ -152,9 +157,9 @@ async function applyRemote(s: RemoteState) {
   // A song that isn't here: a stand-in id (negative), with what the other device says it is.
   const items: PlayerTrack[] = s.queue.map((q, i) => ({ id: (q.path && idsHere.get(q.path)) || -(i + 1), src: '', title: q.title ?? undefined, artist: q.artist ?? undefined }))
   const missing = [...new Set(items.map((i) => i.id))].filter((id) => id > 0 && !nowPlaying.tracks.has(id))
-  if (missing.length) for (const t of await library.tracksByIds(missing).catch(() => [])) nowPlaying.tracks.set(t.id, t)
+  if (missing.length) for (const t of await library.tracksByIds(missing).catch(() => [])) nowPlaying.tracks.set(t.id, markRaw(t))
   if (!playingOn.device) return
-  nowPlaying.queue = { items, currentIndex: s.index, playOrder: s.playOrder.length ? s.playOrder : items.map((_, i) => i), sourceId: null }
+  setQueue({ items, currentIndex: s.index, playOrder: s.playOrder.length ? s.playOrder : items.map((_, i) => i), sourceId: null })
   nowPlaying.state = {
     status: s.index < 0 ? 'idle' : s.playing ? 'playing' : 'ended',
     currentTime: s.position,
@@ -206,15 +211,20 @@ async function holdingQueue(change: () => Promise<unknown>) {
   await refreshQueue()
 }
 
+/** What's shown as the queue now (see `nowPlaying`: taken as it is, never changed in place). */
+function setQueue(queue: PlayerQueue | null) {
+  nowPlaying.queue = queue && markRaw(queue)
+}
+
 let refreshing = false
 export async function refreshQueue() {
   refreshing = true
   const queue = await player.getQueue().catch(() => null)
   refreshing = false
-  nowPlaying.queue = queue
+  setQueue(queue)
   if (!queue) return
   const missing = [...new Set(queue.items.map((i) => i.id))].filter((id) => !nowPlaying.tracks.has(id))
-  if (missing.length) for (const t of await library.tracksByIds(missing).catch(() => [])) nowPlaying.tracks.set(t.id, t)
+  if (missing.length) for (const t of await library.tracksByIds(missing).catch(() => [])) nowPlaying.tracks.set(t.id, markRaw(t))
   nowPlaying.from = await fromWords(queue)
 }
 
@@ -328,9 +338,11 @@ export const upNext = computed(() => {
  * Up next as shown: with repeat all, the whole next pass follows, greyed (it can't be moved or taken out there), in the
  * order it will play: with shuffle the player has worked it out ahead (it's shuffled again each time), else the list.
  */
+/** The repeat mode alone: a computed changes only when it does, not with every state the player sends. */
+const repeatMode = computed(() => nowPlaying.state?.repeatMode)
 export const upNextShown = computed(() => {
   const q = nowPlaying.queue
-  if (!q || q.currentIndex < 0 || nowPlaying.state?.repeatMode !== 'all') return upNext.value
+  if (!q || q.currentIndex < 0 || repeatMode.value !== 'all') return upNext.value
   const order = q.nextPassOrder ?? q.items.map((_, i) => i)
   const again = order.map((index) => ({
     index,
@@ -425,10 +437,10 @@ export async function playFromUpNext(index: number) {
   const moved = [...order]
   moved.splice(start, 0, ...moved.splice(start + at, 1))
   // Shown at once as it ends up (not the steps): the tapped song playing, the songs under it moved up.
-  if (nowPlaying.state?.shuffle) nowPlaying.queue = { ...q, playOrder: moved, currentIndex: index }
+  if (nowPlaying.state?.shuffle) setQueue({ ...q, playOrder: moved, currentIndex: index })
   else {
     const items = moved.map((i) => q.items[i])
-    nowPlaying.queue = { ...q, items, currentIndex: items.indexOf(q.items[index]), playOrder: items.map((_, i) => i) }
+    setQueue({ ...q, items, currentIndex: items.indexOf(q.items[index]), playOrder: items.map((_, i) => i) })
   }
   if (nowPlaying.state) {
     nowPlaying.state = { ...nowPlaying.state, currentTime: 0, currentId: q.items[index].id, queueIndex: nowPlaying.queue!.currentIndex }
@@ -453,11 +465,11 @@ export async function moveInUpNext(from: number, to: number) {
   // Shown moved at once (the song glides into its place as it's let go), not only once the player has answered.
   const moved = [...order]
   moved.splice(start + to, 0, ...moved.splice(start + from, 1))
-  if (nowPlaying.state?.shuffle) nowPlaying.queue = { ...q, playOrder: moved }
+  if (nowPlaying.state?.shuffle) setQueue({ ...q, playOrder: moved })
   else {
     // Without shuffle the play order is the list: the list itself changes.
     const items = moved.map((i) => q.items[i])
-    nowPlaying.queue = { ...q, items, currentIndex: items.indexOf(q.items[q.currentIndex]), playOrder: items.map((_, i) => i) }
+    setQueue({ ...q, items, currentIndex: items.indexOf(q.items[q.currentIndex]), playOrder: items.map((_, i) => i) })
   }
   // Playing on another device: moved there (its next state shows it).
   if (playingOn.device) return void control({ cmd: 'move', from: start + from, to: start + to, path: pathThere(order[start + from]) }, () => player.getState())
@@ -505,11 +517,11 @@ function takeOut(indexes: number[]) {
   const gone = new Set(indexes)
   const moved = (i: number) => i - indexes.filter((g) => g < i).length
   const keep = (order: number[]) => order.filter((i) => !gone.has(i)).map(moved)
-  nowPlaying.queue = {
+  setQueue({
     ...q,
     items: q.items.filter((_, i) => !gone.has(i)),
     currentIndex: moved(q.currentIndex),
     playOrder: keep(q.playOrder),
     nextPassOrder: q.nextPassOrder && keep(q.nextPassOrder),
-  }
+  })
 }

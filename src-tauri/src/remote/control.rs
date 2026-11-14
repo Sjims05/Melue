@@ -42,7 +42,15 @@ pub enum Command {
     /// The queue's song at this place.
     SkipTo { index: usize },
     /// A queue to play there: the songs' paths on the share, the song to start on, seconds into it, playing or paused.
-    Load { queue: Vec<String>, index: usize, position: f64, playing: bool },
+    /// `list`: the list it plays from, which that device then plays from too ("Playing from …", following its changes).
+    Load {
+        queue: Vec<String>,
+        index: usize,
+        position: f64,
+        playing: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        list: Option<SharedList>,
+    },
     /// A song was liked or unliked on the controller: the same there at once (remote/likes.rs).
     Like(Like),
     /// A list to play there: its own copy of `list` (its songs only there too), or, when it hasn't got one (a
@@ -111,6 +119,9 @@ pub struct RemoteState {
     /// The order the queue plays in (places in `queue`; shuffled, it differs).
     #[serde(default)]
     pub play_order: Vec<i64>,
+    /// The list the queue plays from, for a controller that takes it over (None: none, or one only on that device).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list: Option<SharedList>,
 }
 
 /// What the playing device sends: its state, or why a command didn't work.
@@ -218,7 +229,7 @@ fn without_position(state: &RemoteState) -> RemoteState {
 pub async fn control(State(host): State<Arc<dyn Host>>, headers: HeaderMap, upgrade: WebSocketUpgrade) -> Response {
     let Ok(key) = host.key() else { return StatusCode::SERVICE_UNAVAILABLE.into_response() };
     let proof = headers.get(PROOF).and_then(|v| v.to_str().ok()).unwrap_or_default();
-    let Some(from) = key::check(&key, proof, "GET /control", now_ms()) else {
+    let Some(from) = key::check_once(&key, proof, "GET /control", now_ms()) else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
     match host.hello().map(|h| h.allow) {
@@ -461,7 +472,7 @@ mod tests {
         fn apply(&self, command: Command) -> Result<(), String> {
             let mut s = self.state.locked();
             match command {
-                Command::Load { queue, index, position, playing } => {
+                Command::Load { queue, index, position, playing, .. } => {
                     if queue.iter().any(|p| p.contains("missing")) {
                         return Err("that song isn't here".into());
                     }
@@ -522,14 +533,14 @@ mod tests {
         let (link, seen) = phone(port, &key).await.unwrap();
         // The state at once on connecting.
         until(&seen, |m| matches!(m, Outgoing::State(s) if s.index == -1)).await;
-        link.send(Command::Load { queue: vec!["A.mp3".into(), "B.mp3".into()], index: 1, position: 30.0, playing: true }).unwrap();
+        link.send(Command::Load { queue: vec!["A.mp3".into(), "B.mp3".into()], index: 1, position: 30.0, playing: true, list: None }).unwrap();
         let Outgoing::State(state) = until(&seen, |m| matches!(m, Outgoing::State(s) if s.index == 1)).await else { unreachable!() };
         assert_eq!((state.playing, state.position, state.queue.len()), (true, 30.0, 2));
         link.send(Command::Pause).unwrap();
         link.send(Command::Volume { volume: 0.4 }).unwrap();
         until(&seen, |m| matches!(m, Outgoing::State(s) if !s.playing && s.volume == 0.4)).await;
         // A command that doesn't work there: said so.
-        link.send(Command::Load { queue: vec!["missing.mp3".into()], index: 0, position: 0.0, playing: true }).unwrap();
+        link.send(Command::Load { queue: vec!["missing.mp3".into()], index: 0, position: 0.0, playing: true, list: None }).unwrap();
         until(&seen, |m| matches!(m, Outgoing::Error(e) if e.contains("isn't here"))).await;
     }
 

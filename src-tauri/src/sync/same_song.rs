@@ -57,8 +57,10 @@ pub fn plain_title(title: &str) -> String {
             t.truncate(dash);
         }
     }
-    // A featured artist in the title: "Song feat. X".
-    let lower = t.to_lowercase();
+    // A featured artist in the title: "Song feat. X". (Lowered letter by letter in place, so a position in the copy is
+    // the same one in the title: lowering all of it changes how long some letters are, İ and ẞ, and the cut landed
+    // beside the place, or inside a letter.)
+    let lower = t.to_ascii_lowercase();
     if let Some(at) = FEATURING.iter().filter_map(|f| lower.find(&format!(" {f}"))).min() {
         t.truncate(at);
     }
@@ -67,7 +69,8 @@ pub fn plain_title(title: &str) -> String {
 
 /// An artist for comparing: the main artist ("Band feat. X" is "band").
 pub fn plain_artist(artist: &str) -> String {
-    let lower = artist.to_lowercase();
+    // The same positions as in `artist` (see plain_title).
+    let lower = artist.to_ascii_lowercase();
     let main = FEATURING.iter().filter_map(|f| lower.find(&format!(" {f}"))).min().map_or(artist, |at| &artist[..at]);
     plain(main)
 }
@@ -221,6 +224,14 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn letters_that_change_length_when_lowered_are_cut_in_the_right_place() {
+        // İ is a byte longer lowered, ẞ a byte shorter: the featured artist's place is the title's own.
+        assert_eq!(plain_artist("İbrahim feat. Someone"), plain("İbrahim"));
+        assert_eq!(plain_title("GROẞ feat. Someone"), plain("GROẞ"), "not inside the ẞ (that panicked)");
+        assert_eq!(plain_artist("MAẞ ft. Someone"), plain("MAẞ"));
+    }
 
     #[test]
     fn the_same_song_by_artist_title_and_length() {

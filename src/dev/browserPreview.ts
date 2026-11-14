@@ -364,10 +364,12 @@ export function installBrowserPreview() {
           return made
         }
         case 'library_set_playlist_cover': {
-          // Its cover: the picture itself, as a blob address (convertFileSrc below hands it back as it is).
-          const cover = URL.createObjectURL(new Blob([new Uint8Array(a.picture as number[])], { type: 'image/jpeg' }))
-          playlists = playlists.map((p) => (p.id === a.id ? { ...p, customCover: cover } : p))
-          return playlists.find((p) => p.id === a.id)
+          // Its cover: the picture itself (the request's raw body), as a blob address (convertFileSrc below hands it back
+          // as it is). The mock doesn't get the request's headers: the playlist is the one whose page is open.
+          const id = Number(/\/playlist\/(\d+)/.exec(location.hash)?.[1])
+          const cover = URL.createObjectURL(new Blob([args as unknown as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }))
+          playlists = playlists.map((p) => (p.id === id ? { ...p, customCover: cover } : p))
+          return playlists.find((p) => p.id === id)
         }
         case 'library_clear_playlist_cover': playlists = playlists.map((p) => (p.id === a.id ? { ...p, customCover: null } : p)); return playlists.find((p) => p.id === a.id)
         case 'library_rename_playlist': playlists = playlists.map((p) => (p.id === a.id ? { ...p, name: a.name as string } : p)); return playlists.find((p) => p.id === a.id)

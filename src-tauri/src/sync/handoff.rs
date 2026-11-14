@@ -31,6 +31,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_native_audio::NativeAudioExt;
 
 use crate::library::linked::document_path;
+use crate::library::shared_lists::SharedList;
 use crate::library::{err, now_ms, Folder, FolderKind, Library, Result};
 use super::shared::with_share;
 use crate::share::Share;
@@ -94,6 +95,18 @@ pub struct Playback {
     /// `only_there`: the song playing there (its id there), so another such song is something new. Not saved.
     #[serde(skip)]
     pub there: Option<i64>,
+    /// The list the queue plays from (a playlist, an album, Liked songs…), named so another device finds its own copy
+    /// (shared_lists.rs): continued there, it still says "Playing from …", and its queue follows the list's changes.
+    /// None: no list, or one only on that device (a folder, a playlist that isn't synced).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list: Option<SharedList>,
+}
+
+impl Playback {
+    /// The list as this device has it, as a play source ("playlist:12"; None: no list, or it isn't here).
+    pub fn source_here(&self, library: &Library) -> Option<String> {
+        self.list.as_ref().and_then(|list| library.shared_list_here(list).ok().flatten())
+    }
 }
 
 /// What to do with another device's playback.
@@ -390,7 +403,7 @@ pub fn read_playback_files(share: &dyn Share) -> Result<Vec<PlaybackFile>> {
         .iter()
         .filter(|e| !e.is_dir && e.name.ends_with(".json"))
         .filter_map(|e| {
-            let file: PlaybackFile = serde_json::from_slice(&share.read(&e.path).ok()?).ok()?;
+            let file: PlaybackFile = serde_json::from_slice(&share.read_listed(e).ok()?).ok()?;
             Some(PlaybackFile { share_ms: e.modified_ms, ..file })
         })
         .collect())
@@ -535,7 +548,8 @@ pub(crate) fn playing_here(app: &AppHandle, library: &Library, folder: &Folder) 
     let Ok(index) = usize::try_from(queue.current_index) else { return Ok(None) };
     let ids: Vec<Option<i64>> = queue.items.iter().map(|i| i.id).collect();
     let modes = (state.is_playing, state.shuffle, state.repeat_mode.as_str());
-    let playback = playback_on_share(library, folder, &ids, index, &queue.play_order, state.current_time, modes)?;
+    let mut playback = playback_on_share(library, folder, &ids, index, &queue.play_order, state.current_time, modes)?;
+    playback.list = queue.source_id.as_deref().and_then(|source| library.shared_list(source).ok());
     let current = &queue.items[index];
     Ok(Some((playback, (current.title.clone(), current.artist.clone()))))
 }
@@ -580,6 +594,9 @@ fn save(app: &AppHandle, force: bool) -> Result<()> {
             }
             (empty, (None, None))
         }
+        // A queue with no song in it current (the player stopped at its end, or its song was taken out): nothing to
+        // save until one is (it was a log line every 30 s, for hours).
+        None if state.queue_index < 0 => return Ok(()),
         None => {
             eprintln!("melue: playback: not saved: the player's song isn't in its queue (place {} of {})", state.queue_index, state.queue_length);
             return Ok(());
@@ -701,7 +718,7 @@ fn load(app: &AppHandle, other: &PlaybackFile) -> Result<()> {
     if nothing {
         player.clear()?;
     } else {
-        player.set_queue(items, index, if standing_in { 0.0 } else { other.state.position_s }, None)?;
+        player.set_queue(items, index, if standing_in { 0.0 } else { other.state.position_s }, other.state.source_here(&library))?;
     }
     let stand_in = standing_in.then(|| StandIn { title: other.title.clone(), artist: other.artist.clone(), device: other.device_name.clone(), waiting });
     *app.state::<Handoff>().stand_in.locked() = stand_in.clone();

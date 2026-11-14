@@ -244,8 +244,12 @@ pub fn library_search(library: State<'_, Library>, query: String, limit: usize) 
 
 /// Gives a playlist its own cover (`picture`: a JPEG, PNG or WebP, cropped square).
 #[tauri::command(async)]
-pub fn library_set_playlist_cover(app: AppHandle, library: State<'_, Library>, id: i64, picture: Vec<u8>) -> Result<Playlist> {
-    let playlist = library.set_playlist_cover(id, &picture)?;
+pub fn library_set_playlist_cover(app: AppHandle, library: State<'_, Library>, request: tauri::ipc::Request<'_>) -> Result<Playlist> {
+    // The picture as the request's body, its bytes as they are (as JSON, a list of numbers, a picture was several times
+    // its size and took seconds to go through), and the playlist in the `playlist` header.
+    let id: i64 = request.headers().get("playlist").and_then(|v| v.to_str().ok()?.parse().ok()).ok_or("which playlist?")?;
+    let tauri::ipc::InvokeBody::Raw(picture) = request.body() else { return Err("the picture is missing".into()) };
+    let playlist = library.set_playlist_cover(id, picture)?;
     changes::emit(&app, LibraryChange::playlist(id, Vec::new()));
     Ok(playlist)
 }
@@ -279,7 +283,7 @@ pub fn library_add_songs_to_folder(
 /// A picture dropped on Melue (a playlist's Change cover): its bytes. Only JPEG, PNG and WebP files up to 30 MB, so
 /// this can't read other files.
 #[tauri::command(async)]
-pub fn library_read_picture(path: String) -> Result<Vec<u8>> {
+pub fn library_read_picture(path: String) -> Result<tauri::ipc::Response> {
     const PICTURES: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
     let path = std::path::Path::new(&path);
     let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
@@ -290,7 +294,8 @@ pub fn library_read_picture(path: String) -> Result<Vec<u8>> {
     if size > 30 * 1024 * 1024 {
         return Err("that picture is too big (over 30 MB)".into());
     }
-    std::fs::read(path).map_err(|e| e.to_string())
+    // Its bytes as they are (the page gets an ArrayBuffer), not as JSON: a list of numbers several times the picture's size.
+    std::fs::read(path).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
 }
 
 /// The playlists a song is in (Add to playlist's ✓).
@@ -671,9 +676,14 @@ pub fn library_set_songs_cover(app: AppHandle, library: State<'_, Library>, id: 
     Ok(())
 }
 
-/// Reads a Spotify playlist (or, `id` None, all of them) again now. Whether any changed here.
+/// Reads a Spotify playlist (or, `id` None, all of them) again now. Whether any changed here. `asked`: the user asked
+/// for it (Update from Spotify); otherwise (its page opened) it waits for Wi-Fi on mobile data, unless Mobile data is
+/// "Everything".
 #[tauri::command(async)]
-pub fn library_update_spotify_playlists(app: AppHandle, library: State<'_, Library>, id: Option<i64>) -> Result<bool> {
+pub fn library_update_spotify_playlists(app: AppHandle, library: State<'_, Library>, id: Option<i64>, asked: Option<bool>) -> Result<bool> {
+    if !asked.unwrap_or(false) && super::spotify::may_not_read(&app) {
+        return Ok(false);
+    }
     let index = library.track_index()?;
     let changed = match id {
         Some(id) => library.update_spotify_playlist(id, &index)?.then_some(vec![id]).unwrap_or_default(),

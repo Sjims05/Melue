@@ -150,6 +150,11 @@ useResizeObserver(title, () => {
   if (h1) twoLines.value = h1.offsetHeight > parseFloat(getComputedStyle(h1).lineHeight) * 1.5
 })
 
+// Up next's songs, as one array that stays the same until Up next changes: the page draws again 4 times a second while
+// playing (the seek bar), and a new array each time (a `.map` in the template) made the list rebuild its rows and look
+// every song up in the page, Up next open or not.
+const upNextSongs = computed(() => upNextShown.value.map((u) => u.song))
+
 // Clear: the songs fold away together (shown open), then they're taken out.
 const upNextList = ref<InstanceType<typeof SongList> | null>(null)
 // Up next's last songs folding away (Clear, or the last one taken out): "Nothing queued" opens as they close, so the
@@ -166,7 +171,7 @@ watch(
   (n) => n === 0 && (emptying.value = false),
 )
 function clear() {
-  if (open.value && upNextList.value) upNextList.value.foldAwayAll(upNextShown.value.map((u) => u.song), clearUpNext)
+  if (open.value && upNextList.value) upNextList.value.foldAwayAll(upNextSongs.value, clearUpNext)
   else clearUpNext()
 }
 
@@ -367,7 +372,7 @@ const tone = (on: boolean) => (on ? 'text-foreground' : 'text-muted-foreground')
             ref="upNextList"
             class="px-2 transition-[padding] duration-[260ms] ease-[cubic-bezier(.2,.8,.2,1)]"
             :class="emptying || !upNextShown.length ? 'pb-0' : 'pb-3'"
-            :songs="upNextShown.map((u) => u.song)"
+            :songs="upNextSongs"
             queue
             plays-next
             on-card

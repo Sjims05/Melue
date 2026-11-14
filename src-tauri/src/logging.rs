@@ -78,10 +78,28 @@ mod file {
     }
 }
 
+/// Hands each line read from `read` to `line`, bytes that aren't text replaced. (Not `lines()`: it gives up at the
+/// first such byte; the pipe's reading end would close with the thread, and every later print anywhere in Melue
+/// would fail.)
+#[cfg(any(windows, target_os = "android", test))]
+fn each_line(read: impl std::io::Read, mut line: impl FnMut(&str)) {
+    use std::io::BufRead;
+    let mut reader = std::io::BufReader::new(read);
+    let mut bytes = Vec::new();
+    loop {
+        bytes.clear();
+        match reader.read_until(b'\n', &mut bytes) {
+            Ok(0) => return,
+            Ok(_) => line(String::from_utf8_lossy(&bytes).trim_end_matches(['\n', '\r'])),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => return,
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use std::ffi::CString;
-    use std::io::{BufRead, BufReader};
     use std::os::fd::FromRawFd;
 
     #[link(name = "log")]
@@ -106,11 +124,7 @@ mod android {
             libc::dup2(fds[1], 1);
             libc::dup2(fds[1], 2);
             let read = std::fs::File::from_raw_fd(fds[0]);
-            let _ = std::thread::Builder::new().name("melue-log".into()).spawn(move || {
-                for line in BufReader::new(read).lines().map_while(Result::ok) {
-                    write(&line);
-                }
-            });
+            let _ = std::thread::Builder::new().name("melue-log".into()).spawn(move || super::each_line(read, write));
         }
     }
 }
@@ -118,7 +132,7 @@ mod android {
 #[cfg(windows)]
 mod windows {
     use std::fs::File;
-    use std::io::{BufRead, BufReader, Write};
+    use std::io::Write;
     use std::os::windows::io::{FromRawHandle, IntoRawHandle};
     use windows_sys::Win32::System::Console::{GetStdHandle, SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
 
@@ -135,12 +149,12 @@ mod windows {
         // A release build has no console (no handle): only the file then.
         let mut console = (!console.is_null()).then(|| unsafe { File::from_raw_handle(console) });
         let _ = std::thread::Builder::new().name("melue-log".into()).spawn(move || {
-            for line in BufReader::new(read).lines().map_while(Result::ok) {
+            super::each_line(read, |line| {
                 if let Some(out) = console.as_mut() {
                     let _ = writeln!(out, "{line}");
                 }
-                super::file::write(&line);
-            }
+                super::file::write(line);
+            })
         });
     }
 }
@@ -183,4 +197,18 @@ pub fn write(line: &str) {
     android::write(line);
     #[cfg(not(target_os = "android"))]
     eprintln!("{line}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::each_line;
+
+    #[test]
+    fn a_line_that_isnt_text_doesnt_end_the_log() {
+        // The second line has a byte that's no text (a native library printing a raw file name, say).
+        let printed: &[u8] = b"melue: one\nodd \xff bytes\r\nmelue: three";
+        let mut lines = Vec::new();
+        each_line(printed, |line| lines.push(line.to_string()));
+        assert_eq!(lines, ["melue: one", "odd \u{fffd} bytes", "melue: three"]);
+    }
 }

@@ -51,7 +51,7 @@ pub struct Hello {
 async fn ping(State(host): State<Arc<dyn Host>>, headers: HeaderMap) -> Result<Json<Hello>, StatusCode> {
     let key = host.key().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let proof = headers.get(PROOF).and_then(|v| v.to_str().ok()).ok_or(StatusCode::UNAUTHORIZED)?;
-    key::check(&key, proof, "GET /ping", now_ms()).ok_or(StatusCode::UNAUTHORIZED)?;
+    key::check_once(&key, proof, "GET /ping", now_ms()).ok_or(StatusCode::UNAUTHORIZED)?;
     host.hello().map(Json).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
@@ -155,6 +155,7 @@ impl Host for AppHost {
             repeat: state.repeat_mode,
             index: queue.current_index,
             play_order: queue.play_order,
+            list: queue.source_id.as_deref().and_then(|source| self.0.state::<Library>().shared_list(source).ok()),
             queue: queue
                 .items
                 .into_iter()
@@ -332,13 +333,13 @@ impl AppHost {
                 self.check_places(&[Place { index, path }])?;
                 player.move_in_play_order(from, to)
             }
-            Command::Load { queue, index, position, playing } => {
+            Command::Load { queue, index, position, playing, list } => {
                 // The songs here, by their paths on the share (as Continue does).
                 let library = self.0.state::<Library>();
                 let folder = library.synced_folder()?.ok_or("no share is set up here")?;
-                let wanted = Playback { queue, index, position_s: position, playing, repeat: "off".into(), ..Default::default() };
+                let wanted = Playback { queue, index, position_s: position, playing, repeat: "off".into(), list, ..Default::default() };
                 let (items, index) = handoff::queue_here(&library, &folder, &wanted)?.ok_or("that song isn’t on this device (not synced yet?)")?;
-                player.set_queue(items, index, position, None)?;
+                player.set_queue(items, index, position, wanted.source_here(&library))?;
                 if playing {
                     player.play()?;
                 }
@@ -381,13 +382,43 @@ pub struct Reached {
 }
 
 /// Reaches one of your devices directly: all its addresses at once (home network, VPN), the first to answer wins (a
-/// device that isn't running Melue doesn't answer).
+/// device that isn't running Melue doesn't answer). Not reached: why, in words (the details go to the log).
 pub fn reach(app: &AppHandle, device: &Device) -> Result<Reached, String> {
-    let port = device.port.ok_or_else(|| format!("{} doesn’t take connections (an older Melue?)", device.name))?;
-    let key = key::key(app)?;
-    let me = handoff::device_id(&app.state::<Library>())?;
+    let why = match answers(app, device) {
+        Ok(reached) => return Ok(reached),
+        Err(Unanswered::Cannot(why)) => return Err(why),
+        Err(Unanswered::Addresses(why)) => why,
+    };
+    // The details for the log; the reason, in words, for the app.
+    eprintln!("melue: can't reach {}: {}", device.name, why.join("; "));
+    if let Some(key) = why.iter().find(|w| w.contains("another share")) {
+        return Err(format!("{}: {}", device.name, key.split_once(": ").map_or(key.as_str(), |(_, w)| w)));
+    }
+    Err(if device.online {
+        // Running (its file on the share says so), yet nothing answers: something between blocks Melue's connections,
+        // or it stopped without saying (a phone swiped away).
+        format!("{} can’t be reached from here: it may have closed, or a firewall may be blocking Melue there (on Windows: allow Melue in Windows Firewall)", device.name)
+    } else {
+        format!("{} isn’t running Melue right now", device.name)
+    })
+}
+
+/// Why a device didn't answer.
+pub enum Unanswered {
+    /// It couldn't be asked (no port or address in its file, the key not readable): why, in words.
+    Cannot(String),
+    /// Asked at each of its addresses: why each didn't answer.
+    Addresses(Vec<String>),
+}
+
+/// Whether one of your devices answers now (all its addresses at once, a couple of seconds at most): how it was
+/// reached, or why not. Nothing logged: the device lists ask this each time they're shown.
+pub fn answers(app: &AppHandle, device: &Device) -> Result<Reached, Unanswered> {
+    let port = device.port.ok_or_else(|| Unanswered::Cannot(format!("{} doesn’t take connections (an older Melue?)", device.name)))?;
+    let key = key::key(app).map_err(Unanswered::Cannot)?;
+    let me = handoff::device_id(&app.state::<Library>()).map_err(Unanswered::Cannot)?;
     if device.addresses.is_empty() {
-        return Err(format!("{} has no address to reach it at", device.name));
+        return Err(Unanswered::Cannot(format!("{} has no address to reach it at", device.name)));
     }
     let (answers, answered) = std::sync::mpsc::channel::<Result<Reached, String>>();
     for address in device.addresses.clone() {
@@ -420,17 +451,7 @@ pub fn reach(app: &AppHandle, device: &Device) -> Result<Reached, String> {
             Err(e) => why.push(e),
         }
     }
-    // The details for the log; the reason, in words, for the app.
-    eprintln!("melue: can't reach {}: {}", device.name, why.join("; "));
-    if let Some(key) = why.iter().find(|w| w.contains("another share")) {
-        return Err(format!("{}: {}", device.name, key.split_once(": ").map_or(key.as_str(), |(_, w)| w)));
-    }
-    Err(if device.online {
-        // Online (it says so on the share), yet nothing answers: something between blocks Melue's connections.
-        format!("{} is online, but can’t be reached from here: a firewall may be blocking Melue there (on Windows: allow Melue in Windows Firewall)", device.name)
-    } else {
-        format!("{} isn’t running Melue right now", device.name)
-    })
+    Err(Unanswered::Addresses(why))
 }
 
 /// Reaches one of your devices (the dev page's test).

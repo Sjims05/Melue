@@ -79,7 +79,16 @@ struct Conn {
 
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+/// Files kept by [`Share::read_listed`] up to this size (devices' data, playlists: tens of kB).
+const KEPT_UP_TO: u64 = 4 * 1024 * 1024;
+
+/// Small files read before, by path: as listed then (size, time), and their bytes.
+type Kept = std::collections::HashMap<String, (u64, i64, Arc<Vec<u8>>)>;
+
 pub struct SmbShare {
+    /// Small files read before (`read_listed`), by path: as listed then (size, time), and their bytes. Changed from
+    /// here (written, renamed, deleted): forgotten.
+    kept: std::sync::Mutex<Kept>,
     config: Arc<SmbConfig>,
     /// The music folder's path in the share, with '/' ("" or "Media/Music").
     base: String,
@@ -208,7 +217,14 @@ impl SmbShare {
             .build()
             .map_err(|e| ShareError::Other { detail: e.to_string() })?;
         let base = clean_path(&config.folder)?;
-        Ok(Self { config: Arc::new(config), base, conn: Arc::new(Mutex::new(None)), runtime: Some(runtime) })
+        Ok(Self { kept: Default::default(), config: Arc::new(config), base, conn: Arc::new(Mutex::new(None)), runtime: Some(runtime) })
+    }
+
+    /// A path changed from here: not answered from what was kept of it.
+    fn forget(&self, path: &str) {
+        if let Ok(path) = clean_path(path) {
+            self.kept.locked().remove(&path);
+        }
     }
 
     /// Why the home address wasn't used at home (None: it was, or this device isn't at home).
@@ -301,6 +317,22 @@ impl SmbShare {
 }
 
 impl Share for SmbShare {
+    fn read_listed(&self, entry: &Entry) -> ShareResult<Vec<u8>> {
+        let path = clean_path(&entry.path)?;
+        let listed = (entry.size, entry.modified_ms);
+        if let Some((size, modified, bytes)) = self.kept.locked().get(&path) {
+            if (*size, *modified) == listed {
+                return Ok(bytes.as_ref().clone());
+            }
+        }
+        let bytes = self.read(&path)?;
+        // Kept only when it's the file as listed (not one written again between the listing and now).
+        if entry.size <= KEPT_UP_TO && bytes.len() as u64 == entry.size {
+            self.kept.locked().insert(path, (entry.size, entry.modified_ms, Arc::new(bytes.clone())));
+        }
+        Ok(bytes)
+    }
+
     fn list(&self, dir: &str) -> ShareResult<Vec<Entry>> {
         let dir = clean_path(dir)?;
         let full = self.in_share(&dir)?;
@@ -390,6 +422,7 @@ impl Share for SmbShare {
 
     fn write_from(&self, path: &str, input: &mut dyn Read, progress: &mut dyn FnMut(u64)) -> ShareResult<u64> {
         let path = clean_path(path)?;
+        self.forget(&path);
         let full = self.in_share(&path)?;
         let part = self.in_share(&part_path(&path))?;
         if let Some((dir, _)) = path.rsplit_once('/') {
@@ -482,6 +515,8 @@ impl Share for SmbShare {
     }
 
     fn rename(&self, from: &str, to: &str) -> ShareResult<()> {
+        self.forget(from);
+        self.forget(to);
         let (from, to) = (self.in_share(from)?, clean_path(to)?);
         if let Some((dir, _)) = to.rsplit_once('/') {
             self.create_dir_all(dir)?;
@@ -499,6 +534,7 @@ impl Share for SmbShare {
     }
 
     fn delete(&self, path: &str) -> ShareResult<()> {
+        self.forget(path);
         let full = self.in_share(path)?;
         match self.quick(full.clone(), move |c| {
             let full = full.clone();

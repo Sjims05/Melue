@@ -59,3 +59,17 @@ fn lists_only_on_this_device_arent_named_for_others() {
     let folder = id_of(&phone, "SELECT id FROM folders");
     assert!(phone.library.shared_list(&format!("folder:{folder}")).unwrap_err().contains("only on this device"));
 }
+
+#[test]
+fn playback_continued_on_another_device_plays_from_its_copy_of_the_list() {
+    use crate::sync::handoff::Playback;
+    let phone = device("shared-lists-from-phone", false);
+    let pc = device("shared-lists-from-pc", false);
+    let album = phone.library.shared_list(&format!("album:{}", id_of(&phone, "SELECT id FROM albums"))).unwrap();
+    let playback = Playback { list: Some(album), ..Default::default() };
+    assert_eq!(playback.source_here(&pc.library), Some(format!("album:{}", id_of(&pc, "SELECT id FROM albums"))));
+    // No list, or one that isn't here (a playlist not synced yet): none (it says "your queue").
+    assert_eq!(Playback::default().source_here(&pc.library), None);
+    let unknown = Playback { list: Some(SharedList::Playlist { sync_id: "not-here".into() }), ..Default::default() };
+    assert_eq!(unknown.source_here(&pc.library), None);
+}

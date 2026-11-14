@@ -220,3 +220,17 @@ fn a_song_only_there_with_none_after_it_isnt_a_cleared_player() {
     let other = Playback { there: Some(7), ..alone.clone() };
     assert!(needs_saving(Some(&(Playback { there: Some(6), ..alone }, 0)), &other, 0));
 }
+
+#[test]
+fn the_list_a_queue_plays_from_goes_with_it() {
+    use crate::library::shared_lists::SharedList;
+    let list = SharedList::Playlist { sync_id: "mix-1".into() };
+    let f = PlaybackFile { state: Playback { list: Some(list.clone()), ..playback(&["Band/Song.mp3"], 0) }, ..file("phone", 5, &[]) };
+    let json = serde_json::to_value(&f).unwrap();
+    assert_eq!(json["list"]["kind"], "playlist");
+    assert_eq!(serde_json::from_value::<PlaybackFile>(json).unwrap().state.list, Some(list));
+    // No list (your queue, a folder), and a file from a Melue before lists went along: none.
+    let plain = serde_json::to_value(file("phone", 5, &["Band/Song.mp3"])).unwrap();
+    assert!(plain.get("list").is_none());
+    assert_eq!(serde_json::from_value::<PlaybackFile>(plain).unwrap().state.list, None);
+}

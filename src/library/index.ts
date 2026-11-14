@@ -464,7 +464,8 @@ export const library = {
   /** Playlist files let go of (unlinked, or their playlist deleted): not linked again until followed again. */
   letGoFiles: () => invoke<LetGoFile[]>('library_let_go_files'),
   /** Gives a playlist its own cover: a picture (JPEG, PNG or WebP), cropped square. */
-  setPlaylistCover: (id: number, picture: Uint8Array) => invoke<Playlist>('library_set_playlist_cover', { id, picture: Array.from(picture) }),
+  // The picture goes as the request's raw body (as JSON, a list of numbers, it was several times its size).
+  setPlaylistCover: (id: number, picture: Uint8Array) => invoke<Playlist>('library_set_playlist_cover', picture, { headers: { playlist: String(id) } }),
   /** Back to a playlist's default cover (its songs' covers). */
   clearPlaylistCover: (id: number) => invoke<Playlist>('library_clear_playlist_cover', { id }),
   /**
@@ -474,7 +475,7 @@ export const library = {
   addSongsToFolder: (folder: number, files: string[], playlist: number | null) =>
     invoke<{ added: number; failed: [string, string][] }>('library_add_songs_to_folder', { folder, files, playlist }),
   /** A picture file's bytes (JPEG, PNG or WebP, up to 30 MB): one dropped on Melue. */
-  readPicture: (path: string) => invoke<number[]>('library_read_picture', { path }).then((bytes) => new Uint8Array(bytes)),
+  readPicture: (path: string) => invoke<ArrayBuffer>('library_read_picture', { path }).then((bytes) => new Uint8Array(bytes)),
   /** Takes a let-go file whose file is gone off the list. */
   forgetLetGoFile: (folderId: number, path: string) => invoke<void>('library_forget_let_go_file', { folderId, path }),
   /** Search: songs (the first `limit`, and how many in all), albums, artists and playlists whose names have `query`. */
@@ -518,8 +519,11 @@ export const library = {
   addSpotifyPlaylist: (link: string) => invoke<number>('library_add_spotify_playlist', { link }),
   /** A Spotify playlist shows its songs' covers (`songs`) or Spotify's picture, on every device. */
   setSongsCover: (id: number, songs: boolean) => invoke<void>('library_set_songs_cover', { id, songs }),
-  /** Read again now (one, or all): whether any changed here. */
-  updateSpotifyPlaylists: (id?: number) => invoke<boolean>('library_update_spotify_playlists', { id: id ?? null }),
+  /**
+   * Read again now (one, or all): whether any changed here. `asked`: the user asked for it; otherwise it waits for
+   * Wi-Fi on mobile data (unless Mobile data is "Everything").
+   */
+  updateSpotifyPlaylists: (id?: number, asked = false) => invoke<boolean>('library_update_spotify_playlists', { id: id ?? null, asked }),
   /** A long one's full list from a CSV: its text (a phone's picked file), or a .csv file's path (a computer). */
   importSpotifyCsv: (id: number, csv: string) => invoke<void>('library_import_spotify_csv', { id, csv }),
   importSpotifyCsvFile: (id: number, path: string) => invoke<void>('library_import_spotify_csv_file', { id, path }),

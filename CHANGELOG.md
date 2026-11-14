@@ -3,6 +3,36 @@
 Each version: what changed, newest first. Shown in the app (About: What's new), and used as each release's notes.
 A new version adds its section at the top (the version commit's message).
 
+## 1.1.2 (2026-11-14)
+
+A quiet, lighter Melue, the list a queue plays from kept across devices, and fixes from a look through all of
+Melue.
+
+- On a computer, Melue only uses the sound device while something plays: paused, it's no longer an app that's
+  playing (in the volume mixer and apps like SteelSeries Sonar), a wireless headset can go to sleep, and Melue
+  rests. Playing again starts at once.
+- Lighter while playing: Now playing no longer rebuilds Up next a few times a second, a long queue costs far less
+  at each song change, and a phone's mini player moves its line once a second.
+- Lighter on the share: other devices' files are only read again once they've changed.
+- Pictures for a playlist's cover are passed on as they are (a big one held Melue up for seconds).
+- Playing on your other devices is safer on a shared network: a device's proof that it's yours works only once.
+- Your devices no longer write to the share every minute to say they're there (a NAS's disks can sleep); whether one
+  is online is asked of it when your devices are listed (Across devices, Connect device), so one that went away
+  shows offline at once.
+- A content security policy: should anything ever get malicious text into Melue's window, it couldn't run as code or
+  load anything from elsewhere.
+- A queue continued from another device (or brought back from one) still plays from its playlist, album or list:
+  it says "Playing from …", and follows the list's changes, where it said "your queue" before.
+- A sync cancelled while it was reaching the share, with another started right after, no longer leaves Melue saying
+  "Syncing" (and refusing every sync) until it's restarted.
+- Spotify playlists aren't read again by themselves on mobile data, unless Mobile data is set to Everything. Update
+  from Spotify still reads one.
+- Quitting is done at once, also when the share can't be reached (it waited for the share, up to half a minute).
+- "The same song" on two devices is recognised with letters like İ and ẞ before "feat." too.
+- The player's global shortcuts never hold the window up while a song opens.
+- Sturdier in the background: plays keep being counted, and the log keeps being written, whatever went wrong before;
+  a phone waiting for Wi-Fi no longer fills its log saying so.
+
 ## 1.1.1 (2026-11-04)
 
 The mini player in its place, and moving around with the keyboard made smooth.

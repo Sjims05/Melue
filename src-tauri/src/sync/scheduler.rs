@@ -212,8 +212,9 @@ pub fn sync_once(
     log_steps(app, me);
     set_status(app, |s| s.syncing = Some(Progress::default()));
     let planned = plan_now(app);
-    // Cancelled while reaching the share: cancel() has let go of this sync already (another may be running).
-    if syncing.connecting.locked().take() != Some(me) {
+    // Cancelled while reaching the share: cancel() has let go of this sync already (another may be running, and
+    // reaching the share itself: its marker is left alone, or it would take itself for cancelled too and never end).
+    if !done_connecting(&syncing.connecting, me) {
         eprintln!("melue: sync: cancelled while reaching the share");
         return Err(SyncFailure::Cancelled);
     }
@@ -308,6 +309,17 @@ pub fn sync_once(
     // The library picks the songs up (and tells the UI what changed).
     scanner::scan_soon(app);
     result
+}
+
+/// Sync `me` has reached the share: no longer the one connecting. False when it was cancelled meanwhile (the marker
+/// is gone, or another sync's by now, which keeps it).
+fn done_connecting(connecting: &Mutex<Option<u64>>, me: u64) -> bool {
+    let mut connecting = connecting.locked();
+    if *connecting != Some(me) {
+        return false;
+    }
+    *connecting = None;
+    true
 }
 
 /// Runs `work` as the one sync of the moment (moving songs to sync), its progress shown like a sync's (the
@@ -514,7 +526,10 @@ pub fn start(app: &AppHandle) {
                 }
                 // Mobile data, "Nothing": what syncs by itself waits for Wi-Fi.
                 if mobile::waits_for_wifi(&app, &settings) {
-                    eprintln!("melue: sync ({next:?}): waiting for Wi-Fi (Mobile data: nothing)");
+                    // Not for the minute's own look (a line a minute would fill the log with this).
+                    if next != Trigger::Periodic {
+                        eprintln!("melue: sync ({next:?}): waiting for Wi-Fi (Mobile data: nothing)");
+                    }
                     continue;
                 }
                 let last_ms = library.last_sync().ok().flatten().map(|l| l.at_ms);
@@ -551,5 +566,17 @@ mod tests {
         assert!(!share(ShareError::Login { detail: "no".into() }).unreachable());
         assert!(!SyncFailure::NotEnoughSpace { needed: 2, free: 1 }.unreachable());
         assert!(!SyncFailure::Running.unreachable());
+    }
+
+    #[test]
+    fn a_cancelled_sync_leaves_the_next_ones_marker() {
+        // Sync 1 was cancelled while reaching the share, and sync 2 started: it's the one connecting now.
+        let connecting = Mutex::new(Some(2));
+        assert!(!done_connecting(&connecting, 1), "sync 1 was cancelled");
+        assert_eq!(*connecting.locked(), Some(2), "sync 2's marker stays");
+        assert!(done_connecting(&connecting, 2), "sync 2 goes on");
+        assert_eq!(*connecting.locked(), None);
+        // Cancelled, nothing started since.
+        assert!(!done_connecting(&connecting, 2));
     }
 }

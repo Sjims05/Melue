@@ -38,7 +38,8 @@ const editingName = ref(false)
 const error = ref('')
 const saving = ref(false)
 
-// Your devices, looked at again every 15 s while this is shown (a device that went away without saying so shows offline within a few minutes).
+// Your devices, looked at again every 15 s while this is shown: each one running is asked whether it's there (src-tauri
+// remote/presence.rs), so one that went away without saying so shows offline at the next look.
 const devices = ref<Device[]>([])
 const remoteSettings = ref<RemoteSettings | null>(null)
 const loadDevices = async () => (devices.value = await remote.devices().catch(() => devices.value))

@@ -459,6 +459,11 @@ impl Library {
         Ok(changed)
     }
 
+    /// Whether there's a Spotify playlist at all.
+    pub fn has_spotify_playlists(&self) -> Result<bool> {
+        self.conn().query_row("SELECT EXISTS (SELECT 1 FROM playlists WHERE spotify_id IS NOT NULL)", [], |r| r.get(0)).map_err(err)
+    }
+
     /// Every Spotify playlist read again (the ones that fail are left as they were, and said). Returns the
     /// playlists that changed here.
     pub fn update_spotify_playlists(&self, index: &TrackIndex) -> Result<Vec<i64>> {
@@ -563,6 +568,13 @@ impl Library {
     }
 }
 
+/// Whether Spotify playlists aren't read by themselves now: on mobile data, unless Mobile data is set to "Everything"
+/// (sync/mobile.rs).
+pub fn may_not_read(app: &tauri::AppHandle) -> bool {
+    use tauri::Manager;
+    app.state::<Library>().sync_settings().is_ok_and(|settings| crate::sync::mobile::bigger_things_wait(app, &settings))
+}
+
 /// How often Spotify playlists are read again (and shortly after Melue starts).
 const UPDATE_EVERY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
 
@@ -574,11 +586,16 @@ pub fn start(app: &tauri::AppHandle) {
         std::thread::sleep(std::time::Duration::from_secs(20));
         loop {
             let library = app.state::<Library>();
-            let changed = library.track_index().and_then(|index| library.update_spotify_playlists(&index));
-            let changed = changed.map(|mut ids| {
-                ids.extend(library.update_spotify_covers().unwrap_or_default());
-                ids
-            });
+            // None to read (the usual case), or on mobile data without "Everything" (they wait for Wi-Fi; Update from
+            // Spotify still reads one): nothing is fetched, and the library's index isn't built for nothing.
+            let changed = if !library.has_spotify_playlists().unwrap_or(false) || may_not_read(&app) {
+                Ok(Vec::new())
+            } else {
+                library.track_index().and_then(|index| library.update_spotify_playlists(&index)).map(|mut ids| {
+                    ids.extend(library.update_spotify_covers().unwrap_or_default());
+                    ids
+                })
+            };
             match changed {
                 Ok(ids) if !ids.is_empty() => super::changes::emit(&app, super::changes::LibraryChange::playlists(super::changes::ChangeReason::Playlists, ids)),
                 Ok(_) => {}

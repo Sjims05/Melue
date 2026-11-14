@@ -521,7 +521,7 @@ fn read_playlist_files(share: &dyn Share) -> Result<HashMap<String, PlaylistFile
         .iter()
         .filter(|e| !e.is_dir && e.name.ends_with(".json"))
         .filter_map(|e| {
-            let file: PlaylistFile = serde_json::from_slice(&share.read(&e.path).ok()?).ok()?;
+            let file: PlaylistFile = serde_json::from_slice(&share.read_listed(e).ok()?).ok()?;
             Some((file.id.clone(), PlaylistFile { share_ms: e.modified_ms, ..file }))
         })
         .collect())
