@@ -8,7 +8,7 @@
  * (the top bar and the dots too), the main page staying as it was underneath; back slides it out again. Another page
  * opened from it slides in over it the same way. The player bar sits at the bottom, except on Now playing.
  */
-import { ConfirmHost, CopyMenu, TooltipProvider } from '@kael/kit'
+import { ConfirmHost, CopyMenu, ReportDialog, TooltipProvider, UpdateDialog } from '@kael/kit'
 import { onKeyStroke } from '@vueuse/core'
 import { provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -20,9 +20,7 @@ import { playlistPicker } from '@/player/playlistPicker'
 import { followOnlyHere } from '@/library/onlyHere'
 import { followSharedSettings } from '@/settings/sharedSettings'
 import DropSongs from '@/settings/DropSongs.vue'
-import UpdateDialog from './UpdateDialog.vue'
 import KeyboardShortcuts from './KeyboardShortcuts.vue'
-import ReportDialog from '@/components/report/ReportDialog.vue'
 import FirstStartGuide from '@/components/firstStart/FirstStartGuide.vue'
 import WhatsNew from '@/components/whatsNew/WhatsNew.vue'
 import RemoteAsk from '@/components/player/RemoteAsk.vue'

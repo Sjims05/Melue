@@ -3,7 +3,7 @@
  * The phone's top bar: the Melue logo on the main pages, "‹ back" on a page opened on top (named after the page it came
  * from), and the sync status. Melue Dev: a way to the dev page (its tests and tools).
  */
-import { devBuild } from '@/lib/devBuild'
+import { devBuild } from '@kael/kit'
 import { ChevronLeft, Wrench } from '@lucide/vue'
 import mark from '@/assets/melue-mark.png'
 import { goBack } from '@/router'

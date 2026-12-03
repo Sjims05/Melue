@@ -14,7 +14,7 @@ import { router, MAIN_PAGES } from '@/router'
 import { current, cycleRepeat, like, next, nowPlaying, position, previous, seek, setVolume, toggleShuffle, togglePlay, volumeStep } from '@/player/nowPlaying'
 import { upNextOpen } from '@/player/upNext'
 import { firstStart } from '@/lib/firstStart'
-import { openReport } from '@/lib/report/report'
+import { openReport } from '@kael/kit'
 import { goTo, pageArea, startArrowNav } from '@/lib/arrowNav'
 
 /** The shortcuts, as the list shows them (`keys`: each a key, or keys pressed together). */

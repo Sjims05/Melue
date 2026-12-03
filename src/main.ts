@@ -3,18 +3,17 @@ import { createApp } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { updatedFrom } from "./lib/updatedNote";
 import "./style.css";
 // Light or dark (follows the system unless set): the kit applies it when loaded.
-import { startCopyMenu, startHoverTips } from "@kael/kit";
+import { devBuild, readDevBuild, startCopyMenu, startHoverTips, updatedFrom } from "@kael/kit";
 import { isMobile } from "./platform";
 import { startPlayback } from "./library/playback";
 import { syncNowPlaying } from "./player/nowPlaying";
 import { startSync } from "./library/sync";
 import DesktopShell from "./shells/desktop/DesktopShell.vue";
 import MobileShell from "./shells/mobile/MobileShell.vue";
-import { devBuild, readDevBuild } from "./lib/devBuild";
 import { startMelueTrail } from "./lib/report/trail";
+import { setUpMelueReports } from "./lib/report/report";
 import { appearance } from "./lib/appearance";
 import { troubleshootingDetails } from "./settings/troubleshooting";
 import { addDevPage, preloadPages, router, startPage } from "./router";
@@ -30,8 +29,8 @@ startCopyMenu({ details: troubleshootingDetails, phone: () => isMobile, skip: (e
 async function start(shell = isMobile ? MobileShell : DesktopShell) {
   // Opening without a page asked for: the one Start on says (Display settings), there before the app mounts (mounting
   // takes the router to Home otherwise).
-  // Melue Dev: its dev page (lib/devBuild.ts), there before the app is drawn.
-  await readDevBuild();
+  // Melue Dev: its dev page (the kit's devBuild), there before the app is drawn.
+  await readDevBuild(() => invoke("app_is_dev"));
   if (devBuild.value) {
     addDevPage();
     import("./dev/testHooks").then(({ installTestHooks }) => installTestHooks()).catch(() => {});
@@ -58,17 +57,19 @@ async function start(shell = isMobile ? MobileShell : DesktopShell) {
     .then(() => syncNowPlaying());
   // Links to Melue from outside it (melue://settings/<id>).
   if (isTauri()) import("./lib/links").then(({ followLinks }) => followLinks(router)).catch(() => {});
-  // Updated since it last ran: New in Melue with what's new since, or a note with What's new at hand (lib/updatedNote.ts).
+  // Updated since it last ran: New in Melue with what's new since, or a note with What's new at hand (the kit's updatedFrom).
   if (isTauri()) {
     getVersion().then(async (version) => {
-      const from = updatedFrom(version);
+      const from = updatedFrom("melue", version);
       if (from) (await import("./components/whatsNew/whatsNew")).afterUpdate(version, from);
     }).catch(() => {});
   }
   // Updating itself from the newest published release (lib/updates.ts).
-  if (isTauri()) import("./lib/updates").then(({ followUpdates }) => followUpdates()).catch(() => {});
+  if (isTauri()) import("./lib/updates").then(({ followMelueUpdates }) => followMelueUpdates()).catch(() => {});
   // What a bug report says was done before it: the last steps and errors (the kit's trail, lib/report/trail.ts).
   startMelueTrail();
+  // Report a bug (the kit's, with Melue's commands: lib/report/report.ts).
+  setUpMelueReports();
   // Connect device: playing on another of your devices (player/remotePlayback.ts).
   if (isTauri()) import("./player/remotePlayback").then(({ startRemotePlayback }) => startRemotePlayback()).catch(() => {});
   // Whether a share is set up (sync buttons show only then), kept live.

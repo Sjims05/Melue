@@ -20,7 +20,7 @@ import { appearance, APPEARANCE_DEFAULTS } from '@/lib/appearance'
 import { listPlay, LIST_PLAY_DEFAULTS } from '@/lib/listPlay'
 import { THEME_TIMES_DEFAULT, themeMode, themeTimes, type ThemeMode } from '@kael/kit'
 import { PLAYBACK_DEFAULTS, PLAYER_DEFAULTS, QUEUE_FOLLOW_DEFAULTS, SYNC_DEFAULTS } from './defaults'
-import { readScreenshotSetting, reporting, setKeepScreenshots } from '@/lib/report/report'
+import { readScreenshotSetting, setKeepScreenshots } from '@/lib/report/report'
 import { readAskForUpdates, setAskForUpdates } from '@/lib/updates'
 import { remote, type RemoteSettings } from '@/library/remote'
 import { playerSettings } from './playerSettings'
@@ -132,7 +132,7 @@ const ADAPTERS: Record<string, Adapter> = {
   'display.hideEmptyMiniPlayer': own(appearance, 'hideEmptyMiniPlayer'),
   'remote.phoneStep': remoteField('phoneStep'),
   'remote.buttonStep': remoteField('buttonStep'),
-  'reports.screenshot': { read: async () => (await readScreenshotSetting(), reporting.keepScreenshots), write: (on) => setKeepScreenshots(on as boolean) },
+  'reports.screenshot': { read: readScreenshotSetting, write: (on) => setKeepScreenshots(on as boolean) },
   'updates.ask': { read: readAskForUpdates, write: (ask) => setAskForUpdates(ask as boolean) },
 }
 

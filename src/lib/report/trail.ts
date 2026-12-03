@@ -3,7 +3,7 @@
  * what's typed), told in Melue's words: its pages as kinds, its song rows and cards. Names in it (a button says a
  * song's title) are replaced when the report is made (src-tauri report.rs).
  */
-import { describe as describeKit, startTrail, type TrailRoute } from '@kael/kit'
+import { startTrail, type TrailRoute } from '@kael/kit'
 import { router } from '@/router'
 
 /** A page, as a kind ("an album page"): which album isn't the report's business. */
@@ -28,7 +28,7 @@ export function pageKind(route: TrailRoute): string {
   return kind
 }
 
-/** Melue's own clickable things: "a song (row 3)", "a card"; null for the rest (the kit's words). */
+/** Melue's own clickable things: "a song (row 3)", "a card"; null for the rest (the kit's words). Also the report's focus line. */
 function own(target: Element): string | null {
   // Only when the row or card is the nearest clickable thing (its play button is a button).
   const el = target.closest(
@@ -41,9 +41,6 @@ function own(target: Element): string | null {
   }
   return 'a card'
 }
-
-/** What was clicked, in words: `“Shuffle”`, "a song (row 3)", "the switch (Sync at start), was off". */
-export const describe = (target: EventTarget | null) => describeKit(target, own)
 
 /** From the start (main.ts). */
 export function startMelueTrail() {

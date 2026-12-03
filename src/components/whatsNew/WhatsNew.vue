@@ -4,12 +4,12 @@
  * line about it, live on its stage, and where to find it), then the new questions (the guide's cards, saved as picked).
  * All changes opens the changelog over it.
  */
-import { Button } from '@kael/kit'
+import { Button, WhatsNew as Changelog } from '@kael/kit'
 import { ArrowLeft, Check } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import TasteCards from '@/components/firstStart/TasteCards.vue'
+import { versions as changes } from '@/lib/whatsNew'
 import { isDesktop } from '@/platform'
-import Changelog from '@/settings/WhatsNew.vue'
 import WindowButtons from '@/shells/desktop/WindowButtons.vue'
 import DemoStage from './DemoStage.vue'
 import { newTastes, whatsNew } from './whatsNew'
@@ -73,5 +73,5 @@ function go(by: 1 | -1) {
       </div>
     </div>
   </Transition>
-  <Changelog v-model:open="changelog" :current="whatsNew.version" />
+  <Changelog v-model:open="changelog" :versions="changes" :current="whatsNew.version" app="Melue" />
 </template>

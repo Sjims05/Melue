@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Melue Dev only (lib/devBuild.ts; the official app has no such page): tools that make things happen now instead of
+ * Melue Dev only (the kit's devBuild; the official app has no such page): tools that make things happen now instead of
  * waiting for them (a sync, an update, an error, the sync's notification on a phone).
  */
-import { Button, ConfirmDialog, onPageLoad, PageHeader, Segmented, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
+import { Button, checkForUpdate, ConfirmDialog, onPageLoad, openReport, PageHeader, Segmented, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { Sparkles } from '@lucide/vue'
@@ -12,8 +12,6 @@ import { showFirstStart } from '@/lib/firstStart'
 import { showWhatsNew } from '@/components/whatsNew/whatsNew'
 import { librarySync, moving, playbackSync, syncing } from '@/library/sync'
 import { isAndroid } from '@/platform'
-import { openReport } from '@/lib/report/report'
-import { checkForUpdate } from '@/lib/updates'
 import { router } from '@/router'
 import { remote, type RemoteState } from '@/library/remote'
 import { SETTINGS } from '@/settings/registry'

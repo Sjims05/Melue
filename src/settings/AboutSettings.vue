@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * About: Melue's version, details to copy when something goes wrong (version, device, share and sync status, the
+ * About: Melue's version, What's new, updating (the kit's), details to copy when something goes wrong (version, device, share and sync status, the
  * library's counts; never a password), and Melue's log (logging.rs): shared from the phone (Android's share sheet),
  * shown in its folder on a computer. Report a bug (lib/report/report.ts), whether a screenshot is kept with reports,
  * and this device's reports: waiting to be sent, or sent (with their issue).
  */
-import { Button, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, onPageLoad, Reveal, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip, Switch } from '@kael/kit'
+import { Button, ConfirmDialog, devBuild, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, onPageLoad, openReport, reporting, Reveal, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip, Switch, UpdateRows, WhatsNew } from '@kael/kit'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { Ellipsis } from '@lucide/vue'
@@ -13,39 +13,17 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isMobile } from '@/platform'
 import { ago } from './format'
-import WhatsNew from './WhatsNew.vue'
+import { versions } from '@/lib/whatsNew'
 import { anyFeatures, showWhatsNew } from '@/components/whatsNew/whatsNew'
 import { troubleshootingDetails } from './troubleshooting'
 import { shortcuts } from '@/lib/hotkeys'
-import { checkForUpdate, installUpdate, setAskForUpdates, updates } from '@/lib/updates'
 import { showFirstStart } from '@/lib/firstStart'
-import { devBuild } from '@/lib/devBuild'
-import { checkReports, deleteReport, listReports, openReport, readScreenshotSetting, reporting, setKeepScreenshots, type SavedReport } from '@/lib/report/report'
+import { checkReports, deleteReport, listReports, readScreenshotSetting, reportSettings, setKeepScreenshots, type SavedReport } from '@/lib/report/report'
 import { openUrl } from '@tauri-apps/plugin-opener'
 
 const version = ref('')
 const copied = ref(false)
 const error = ref('')
-
-// Updates (desktop): where things are, in words.
-const updateLine = computed(() => {
-  switch (updates.state) {
-    case 'checking':
-      return 'Looking for a newer version…'
-    case 'latest':
-      return `Up to date · looked ${ago(updates.checkedAt)}`
-    case 'available':
-      return `Melue ${updates.version} is ready to install`
-    case 'downloading':
-      return updates.progress == null ? 'Downloading…' : `Downloading · ${Math.round(updates.progress * 100)}%`
-    case 'installing':
-      return isMobile ? 'Android is installing it: open Melue again when it’s done' : 'Installing: Melue starts again in a moment'
-    case 'failed':
-      return `Couldn’t update: ${updates.error}`
-    default:
-      return 'From Melue’s releases on GitHub, signed'
-  }
-})
 
 // What's new: from its button, or opened by a link (?whatsNew, the note after an update).
 const whatsNew = ref(false)
@@ -128,20 +106,7 @@ async function copy() {
       <Button v-if="anyFeatures" variant="outline" size="sm" title="Melue’s features, shown live" @click="showWhatsNew(version)">New in Melue</Button>
       <Button variant="outline" size="sm" @click="whatsNew = true">What’s new</Button>
     </SettingsRow>
-    <SettingsRow title="Updates" :description="updateLine">
-      <Button v-if="updates.state === 'available'" size="sm" @click="installUpdate">Update</Button>
-      <Button v-else variant="outline" size="sm" :disabled="['checking', 'downloading', 'installing'].includes(updates.state)" @click="checkForUpdate()">Check now</Button>
-    </SettingsRow>
-    <SettingsRow
-      title="Ask when an update is found"
-      description="Off: no question; About shows it here"
-      detail
-      setting="updates.ask"
-      :reset="() => setAskForUpdates(true)"
-      :is-default="updates.ask"
-    >
-      <Switch :model-value="updates.ask" @update:model-value="setAskForUpdates" />
-    </SettingsRow>
+    <UpdateRows :phone="isMobile" setting="updates.ask" />
   </SettingsCard>
   <SettingsLabel>Help</SettingsLabel>
   <SettingsCard>
@@ -154,9 +119,9 @@ async function copy() {
       detail
       setting="reports.screenshot"
       :reset="() => setKeepScreenshots(false)"
-      :is-default="!reporting.keepScreenshots"
+      :is-default="!reportSettings.keepScreenshots"
     >
-      <Switch :model-value="reporting.keepScreenshots" @update:model-value="setKeepScreenshots" />
+      <Switch :model-value="reportSettings.keepScreenshots" @update:model-value="setKeepScreenshots" />
     </SettingsRow>
     <SettingsRow v-if="reports.length" title="Your reports" :description="reportsLine" detail>
       <Button variant="outline" size="sm" @click="showReports = !showReports">{{ showReports ? 'Hide' : 'Show' }}</Button>
@@ -201,7 +166,7 @@ async function copy() {
   <Transition name="drop">
     <SettingsTip v-if="error" kind="bad" class="mt-3">{{ error }}</SettingsTip>
   </Transition>
-  <WhatsNew v-model:open="whatsNew" :current="version" />
+  <WhatsNew v-model:open="whatsNew" :versions="versions" :current="version" app="Melue" />
   <ConfirmDialog
     :open="!!deleting"
     :title="`Delete “${deleting?.title ?? 'this report'}”?`"

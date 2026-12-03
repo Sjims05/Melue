@@ -1,7 +1,7 @@
 /**
  * Melue's pages. The main ones are the side dots (Home, Library, Playlists, Now playing, Settings); the others open on
  * top of them (an artist, an album, a folder, a playlist, Search) with a back link named after the page they came
- * from ("‹ Library"). Melue Dev also has the dev page (its tests and tools: lib/devBuild.ts, `addDevPage`).
+ * from ("‹ Library"). Melue Dev also has the dev page (its tests and tools: the kit's devBuild, `addDevPage`).
  *
  * A page's title: the main pages' are here; a page that only knows its title once loaded (an artist's name) sets it
  * with `setPageTitle`, so a page opened from it can say "‹ Juniper Vale".
