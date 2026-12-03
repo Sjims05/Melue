@@ -13,8 +13,7 @@ import { reactive } from 'vue'
 import { router, MAIN_PAGES } from '@/router'
 import { current, cycleRepeat, like, next, nowPlaying, position, previous, seek, setVolume, toggleShuffle, togglePlay, volumeStep } from '@/player/nowPlaying'
 import { upNextOpen } from '@/player/upNext'
-import { firstStart } from '@/lib/firstStart'
-import { openReport } from '@kael/kit'
+import { openReport, welcome } from '@kael/kit'
 import { goTo, pageArea, startArrowNav } from '@/lib/arrowNav'
 
 /** The shortcuts, as the list shows them (`keys`: each a key, or keys pressed together). */
@@ -217,7 +216,7 @@ function onKey(e: KeyboardEvent) {
  * keeps Tab in itself), nor in the first-start guide (over the page: Tab goes field to field as usual).
  */
 function tabKey(e: KeyboardEvent) {
-  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || opened() || firstStart.open) return
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || opened() || welcome.open) return
   const page = pageArea()
   if (!page) return
   const focusable = [...page.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter(

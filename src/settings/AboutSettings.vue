@@ -5,7 +5,7 @@
  * shown in its folder on a computer. Report a bug (lib/report/report.ts), whether a screenshot is kept with reports,
  * and this device's reports: waiting to be sent, or sent (with their issue).
  */
-import { Button, ConfirmDialog, devBuild, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, onPageLoad, openReport, reporting, Reveal, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip, Switch, UpdateRows, WhatsNew } from '@kael/kit'
+import { Button, ConfirmDialog, devBuild, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, onPageLoad, openReport, reporting, Reveal, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip, showWelcome, Switch, UpdateRows, WhatsNew } from '@kael/kit'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { Ellipsis } from '@lucide/vue'
@@ -17,7 +17,6 @@ import { versions } from '@/lib/whatsNew'
 import { anyFeatures, showWhatsNew } from '@/components/whatsNew/whatsNew'
 import { troubleshootingDetails } from './troubleshooting'
 import { shortcuts } from '@/lib/hotkeys'
-import { showFirstStart } from '@/lib/firstStart'
 import { checkReports, deleteReport, listReports, readScreenshotSetting, reportSettings, setKeepScreenshots, type SavedReport } from '@/lib/report/report'
 import { openUrl } from '@tauri-apps/plugin-opener'
 
@@ -145,8 +144,8 @@ async function copy() {
       </TransitionGroup>
     </Reveal>
     <SettingsRow title="First-start guide" description="The steps a new device starts with: your share, your music, this device">
-      <Button v-if="devBuild" variant="outline" size="sm" title="As on a new device: nothing set up, and nothing saved" @click="showFirstStart(true)">As new</Button>
-      <Button variant="outline" size="sm" @click="showFirstStart()">{{ devBuild ? 'As set up' : 'Show' }}</Button>
+      <Button v-if="devBuild" variant="outline" size="sm" title="As on a new device: nothing set up, and nothing saved" @click="showWelcome(true)">As new</Button>
+      <Button variant="outline" size="sm" @click="showWelcome()">{{ devBuild ? 'As set up' : 'Show' }}</Button>
     </SettingsRow>
     <SettingsRow v-if="!isMobile" title="Keyboard shortcuts" description="The player and the pages from the keyboard (or press ?)">
       <Button variant="outline" size="sm" @click="shortcuts.open = true">Show</Button>

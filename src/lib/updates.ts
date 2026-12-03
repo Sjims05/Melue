@@ -11,9 +11,8 @@
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { followUpdates, fromTauriUpdater, newer, updates, type FoundUpdate } from '@kael/kit'
+import { followUpdates, fromTauriUpdater, newer, updates, welcome, type FoundUpdate } from '@kael/kit'
 import { library } from '@/library'
-import { firstStart } from '@/lib/firstStart'
 import { afterUpdate, whatsNew } from '@/components/whatsNew/whatsNew'
 import { isMobile } from '@/platform'
 
@@ -78,7 +77,7 @@ export function followMelueUpdates() {
         ),
     ask: { read: readAskForUpdates, write: (on) => library.setSetting(ASK_SETTING, on ? '1' : '0').then(() => {}) },
     phone: isMobile,
-    busy: () => firstStart.open || whatsNew.open,
+    busy: () => welcome.open || whatsNew.open,
     // As the new version would, once started again: every feature and question in the lists as new in it, and a
     // made-up question.
     pretendInstalled: async (version) => afterUpdate(version, '0.0.0', true, await getVersion()),

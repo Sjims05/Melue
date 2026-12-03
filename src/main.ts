@@ -14,6 +14,7 @@ import DesktopShell from "./shells/desktop/DesktopShell.vue";
 import MobileShell from "./shells/mobile/MobileShell.vue";
 import { startMelueTrail } from "./lib/report/trail";
 import { setUpMelueReports } from "./lib/report/report";
+import { showFirstStartOnce } from "./lib/firstStart";
 import { appearance } from "./lib/appearance";
 import { troubleshootingDetails } from "./settings/troubleshooting";
 import { addDevPage, preloadPages, router, startPage } from "./router";
@@ -74,8 +75,8 @@ async function start(shell = isMobile ? MobileShell : DesktopShell) {
   if (isTauri()) import("./player/remotePlayback").then(({ startRemotePlayback }) => startRemotePlayback()).catch(() => {});
   // Whether a share is set up (sync buttons show only then), kept live.
   startSync().catch((e) => console.error("melue: sync status failed", e));
-  // A device's first start: the guide (lib/firstStart.ts).
-  if (isTauri()) import("./lib/firstStart").then(({ showFirstStartOnce }) => showFirstStartOnce()).catch(() => {});
+  // A device's first start: the guide (lib/firstStart.ts, which also tells the kit where "seen" is kept).
+  if (isTauri()) showFirstStartOnce().catch(() => {});
 }
 
 /** The tray's player (desktop: src-tauri tray.rs): its own small page in its own window, following the player. */

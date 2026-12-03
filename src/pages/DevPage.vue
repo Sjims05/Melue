@@ -3,12 +3,11 @@
  * Melue Dev only (the kit's devBuild; the official app has no such page): tools that make things happen now instead of
  * waiting for them (a sync, an update, an error, the sync's notification on a phone).
  */
-import { Button, checkForUpdate, ConfirmDialog, onPageLoad, openReport, PageHeader, Segmented, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
+import { Button, checkForUpdate, ConfirmDialog, onPageLoad, openReport, showWelcome, PageHeader, Segmented, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { Sparkles } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { showFirstStart } from '@/lib/firstStart'
 import { showWhatsNew } from '@/components/whatsNew/whatsNew'
 import { librarySync, moving, playbackSync, syncing } from '@/library/sync'
 import { isAndroid } from '@/platform'
@@ -74,7 +73,7 @@ async function tool(name: string, run: () => Promise<unknown> | unknown) {
 }
 
 const TOOLS: { title: string; description: string; run: () => Promise<unknown> | unknown; android?: boolean }[] = [
-  { title: 'The first-start guide', description: 'As on a new device: nothing set up, nothing saved (FirstStartGuide.vue)', run: () => showFirstStart(true) },
+  { title: 'The first-start guide', description: 'As on a new device: nothing set up, nothing saved (FirstStartGuide.vue)', run: () => showWelcome(true) },
   {
     title: 'New in Melue',
     description: 'As after an update that skipped a version: every feature with its live demo, a made-up one from the skipped version, then a made-up question (whatsNew.ts)',
