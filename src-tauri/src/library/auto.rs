@@ -17,7 +17,7 @@ use tauri_plugin_native_audio::{Library as AutoLibrary, LibraryChild, LibraryFol
 
 use super::covers::{self, LARGE};
 use super::{Library, Result};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The player's tracked list of lists played (configured by the UI at start-up, see playback.ts).
 pub const RECENT_LISTS: &str = "recentLists";
@@ -145,7 +145,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("android-auto-library".into())
-        .spawn(move || crate::guard::keep_running("Android Auto's library", move || {
+        .spawn(move || kael_kit::guard::keep_running("Android Auto's library", move || {
             crate::startup::wait_for_ui(crate::startup::UI_AT_MOST);
             send(&app);
             while wake.recv().is_ok() {

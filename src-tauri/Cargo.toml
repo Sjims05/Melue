@@ -1,6 +1,6 @@
 [package]
 name = "melue"
-version = "1.1.6"
+version = "1.1.7"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -37,10 +37,6 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 ureq = { version = "3", features = ["json"] }
 # Sorting and grouping names without their accents (Ólafur with the O's).
 unicode-normalization = "0.1"
-# Bug reports (report.rs): finding what's personal in a report (paths, addresses: regex) and the library's names in
-# it, thousands at once (aho-corasick).
-regex = "1"
-aho-corasick = "1"
 # Remote playback (remote/): each device's small server for your other devices (axum), where it can be reached (its
 # network addresses: if-addrs), and the proof a request comes from one of your devices (HMAC-SHA256 with the key on
 # the share; these crates come with Tauri already).
@@ -55,15 +51,13 @@ getrandom = "0.2"
 hex = "0.4"
 # Sign-ins shared through the share (connections.rs), encrypted with a key from the share's password.
 aes-gcm = "0.10"
-smb2 = "0.11"
 # Playback on every platform (its `mobile` and `desktop` features, both on by default).
 tauri-plugin-native-audio = { path = "../../tauri-plugin-native-audio" }
-# The KAEL apps' shared kit (the share, secrets, reports, log, the app's standard parts): its catalog is the kit's
-# README. A private repo: fetched with Git's own login (.cargo/config.toml).
+# The KAEL apps' shared kit (the share over SMB or a folder, secrets, bug reports, GitHub, the log, crash guards, the
+# app's standard parts): its catalog is the kit's README. A private repo: fetched with Git's own login
+# (.cargo/config.toml).
 kael-kit = { git = "https://github.com/Sjims05/kael-kit", features = ["tauri"] }
 tokio = { version = "1", features = ["fs", "io-util", "rt-multi-thread", "sync", "time", "net", "macros"] }
-# Waiting for the SMB share's answers from any thread, Tauri's async ones included (see share/smb.rs).
-futures-executor = "0.3"
 # Free space on this device, before a sync copies (sync/run.rs).
 fs4 = "0.13"
 
@@ -84,31 +78,24 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # Shortcuts that work anywhere: Melue's volume and player keys from any app (shortcuts.rs).
 tauri-plugin-global-shortcut = "2"
 
-# The share's password in the system's secure store (share/secrets.rs; Android uses Melue's Android plugin).
 [target.'cfg(windows)'.dependencies]
-keyring = { version = "3", features = ["windows-native"] }
-# Melue's printed messages to its log file too (logging.rs), and network drives' addresses (library/network.rs).
-# Tauri uses it already.
-windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_NetworkManagement_WNet"] }
+# Network drives' addresses (library/network.rs). Tauri uses it already.
+windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_WNet"] }
 # A bug report's screenshot (report/screenshot.rs): the web view's own capture, through the WebView2 bindings and the
 # Windows crate Tauri uses (the same versions, so their types fit).
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_UI_Shell", "Win32_System_Com", "Win32_Storage_FileSystem"] }
-[target.'cfg(target_os = "macos")'.dependencies]
-keyring = { version = "3", features = ["apple-native"] }
-[target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "vendored"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # Synced playback in the car with Melue closed: the player's Kotlin side calls Melue's Rust code (sync/car.rs).
 jni = "0.21"
-# Android: Melue's printed messages to Android's log and a log file (logging.rs).
-libc = "0.2"
 tauri-plugin-android-fs = "29.0.0"
 # Melue's own Android code: the music permission and Android's music index.
 tauri-plugin-melue-android = { path = "plugins/melue-android" }
 
 [dev-dependencies]
+# The kit's test shares (TestShare, FlakyShare) and its SMB share's login check, for Melue's tests.
+kael-kit = { git = "https://github.com/Sjims05/kael-kit", features = ["tauri", "testkit"] }
 # Tests with a paused clock (remote/control.rs: a device that stops answering, without waiting for real).
 tokio = { version = "1", features = ["test-util"] }
 

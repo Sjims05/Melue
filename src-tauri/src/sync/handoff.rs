@@ -35,7 +35,7 @@ use crate::library::shared_lists::SharedList;
 use crate::library::{err, now_ms, Folder, FolderKind, Library, Result};
 use super::shared::with_share;
 use crate::share::Share;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// Where the playback files are on the share.
 pub const DIR: &str = ".melue/playback";
@@ -780,7 +780,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-playback".into())
-        .spawn(move || crate::guard::keep_running("playback across devices", move || {
+        .spawn(move || kael_kit::guard::keep_running("playback across devices", move || {
             // After the player has restored its queue.
             std::thread::sleep(Duration::from_secs(3));
             let _ = sender.send(());

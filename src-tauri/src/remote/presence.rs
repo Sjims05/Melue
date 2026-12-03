@@ -20,7 +20,7 @@ use super::Allow;
 use crate::library::{now_ms, Library};
 use crate::share::{Share, ShareError};
 use crate::sync::handoff;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The devices' files on the share.
 const DIR: &str = ".melue/devices";
@@ -274,7 +274,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-presence".into())
-        .spawn(move || crate::guard::keep_running("presence", move || {
+        .spawn(move || kael_kit::guard::keep_running("presence", move || {
             // What's on the share now (None: nothing written yet, or the last write failed).
             let mut written: Option<Presence> = None;
             let mut asked = true;

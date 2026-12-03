@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use crate::library::Library;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 #[cfg(desktop)]
 pub use show::start;
@@ -90,7 +90,7 @@ mod show {
     use tauri_plugin_native_audio::NativeAudioExt;
 
     use super::{settings, SHOWING};
-    use crate::guard::Locked;
+    use kael_kit::guard::Locked;
     use crate::library::{now_ms, Library};
 
     /// Melue's application on Discord (public: it names the app, "Listening to Melue").
@@ -203,7 +203,7 @@ mod show {
     /// Starts following what plays (computers): the status follows the setting and the player.
     pub fn start(app: &AppHandle) {
         let app = app.clone();
-        let _ = std::thread::Builder::new().name("melue-discord".into()).spawn(move || crate::guard::keep_running("Discord", move || {
+        let _ = std::thread::Builder::new().name("melue-discord".into()).spawn(move || kael_kit::guard::keep_running("Discord", move || {
             let mut client: Option<DiscordIpcClient> = None;
             let mut shown: Option<(Playing, Option<String>)> = None;
             let mut covers = HashMap::new();

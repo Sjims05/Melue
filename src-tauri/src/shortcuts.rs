@@ -16,7 +16,7 @@ use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 use crate::library::Library;
 
 const SETTING: &str = "shortcuts";

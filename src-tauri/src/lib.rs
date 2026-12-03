@@ -1,5 +1,3 @@
-/// Keeping Melue going when one part panics (background threads start again; poisoned locks still work).
-pub mod guard;
 #[cfg(desktop)]
 mod desktop;
 #[cfg(desktop)]
@@ -23,17 +21,7 @@ mod sync;
 /// Who this Melue is (its data folders, its log, its saved passwords): the official app, or a development build as
 /// "Melue Dev", which keeps its own (never the installed app's library or settings). Android test builds are their own
 /// app too (com.simon.melue.dev; build.gradle.kts).
-pub const IDENTITY: &str = if cfg!(debug_assertions) { "com.simon.melue.dev" } else { "com.simon.melue" };
-
-/// Whether this is Melue Dev (a development build, or an Android test build): it never updates itself (lib/updates.ts
-/// goes through the steps without installing anything).
-#[tauri::command]
-fn app_is_dev() -> bool {
-    #[cfg(target_os = "android")]
-    return logging::android_package().ends_with(".dev");
-    #[cfg(not(target_os = "android"))]
-    cfg!(debug_assertions)
-}
+pub const IDENTITY: &str = kael_kit::app::identity!("com.simon.melue");
 
 
 /// A phone: the status and navigation bars' icons follow Melue's theme (light icons while it's dark), not the phone's.
@@ -252,7 +240,8 @@ pub fn run() {
             phone_update::update_install_apk,
             phone_update::update_install_downloaded,
             logging::log_show,
-            app_is_dev,
+            // Whether this is Melue Dev (a development build, or an Android test build): it never updates itself.
+            kael_kit::app::app_is_dev,
             set_bar_icons,
             remote::remote_settings,
             remote::remote_set_settings,

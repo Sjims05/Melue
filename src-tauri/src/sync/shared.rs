@@ -11,7 +11,7 @@ use crate::library::Result;
 use crate::share::commands::with_stores;
 use crate::share::setup;
 use crate::share::Share;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// After the share couldn't be used, it's left alone this long (unless the network changes).
 const REST_AFTER_FAILURE: Duration = Duration::from_secs(30);

@@ -108,20 +108,18 @@ fn a_move_or_rename_on_the_share_moves_the_copy_here() {
     let s = Setup::new("moves");
     s.share.add("ABBA/Waterloo/01.mp3", b"waterloo");
     s.sync("ABBA/Waterloo/01.mp3");
-    s.share.rename("ABBA/Waterloo/01.mp3", "ABBA/Waterloo (1974)/01 Waterloo.mp3");
+    rename_on_disk(&s.share, "ABBA/Waterloo/01.mp3", "ABBA/Waterloo (1974)/01 Waterloo.mp3");
     let plan = s.plan();
     assert_eq!(plan.moves, vec![PlanMove { from: "ABBA/Waterloo/01.mp3".into(), to: "ABBA/Waterloo (1974)/01 Waterloo.mp3".into() }]);
     assert!(plan.download.is_empty() && plan.gone.is_empty(), "no download, nothing twice");
     assert_eq!(plan.bytes, 0);
 }
 
-impl TestShare {
-    /// Renames on the share's disk, keeping the file's time (as moving a file does).
-    fn rename(&self, from: &str, to: &str) {
-        let target = self.path(to);
-        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
-        std::fs::rename(self.path(from), target).unwrap();
-    }
+/// Renames on the share's disk, keeping the file's time (as moving a file does).
+fn rename_on_disk(share: &TestShare, from: &str, to: &str) {
+    let target = share.path(to);
+    std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+    std::fs::rename(share.path(from), target).unwrap();
 }
 
 #[test]
@@ -134,8 +132,8 @@ fn identical_looking_files_are_not_taken_for_a_move() {
         s.sync(name);
     }
     // Both gone, two new ones exactly like them: which went where? Nothing is assumed.
-    s.share.rename("a.mp3", "c.mp3");
-    s.share.rename("b.mp3", "d.mp3");
+    rename_on_disk(&s.share, "a.mp3", "c.mp3");
+    rename_on_disk(&s.share, "b.mp3", "d.mp3");
     let plan = s.plan();
     assert!(plan.moves.is_empty());
     assert_eq!(plan.download.len(), 2);

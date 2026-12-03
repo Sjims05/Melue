@@ -24,7 +24,7 @@ use super::{key, Allow};
 use crate::library::{now_ms, Library};
 use crate::sync::handoff::{self, Playback};
 use tauri_plugin_native_audio::NativeAudioExt;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The port tried first (the same each time, so a firewall rule keeps working); another one when it's taken.
 const PORT: u16 = 47821;

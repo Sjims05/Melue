@@ -11,7 +11,7 @@ const SAMPLE_DIR: &str = "Melue test";
 /// of its own (Test song 1.mp3, 2…): new to every device, even one that has the last one.
 #[tauri::command(async)]
 pub fn dev_share_sample(app: AppHandle, put: bool) -> Result<String, String> {
-    if !crate::app_is_dev() {
+    if !kael_kit::app::is_dev() {
         return Err("only in Melue Dev".into());
     }
     let mut done = String::new();

@@ -22,7 +22,7 @@ use super::linked::{LocalFiles, PlaylistFiles};
 use super::scan::{self, ScanSummary};
 use super::tags::{self, TagJob};
 use super::{android, Folder, FolderKind, Library, Result};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 pub const SCAN_EVENT: &str = "library-scan";
 
@@ -70,7 +70,7 @@ pub fn start(app: &AppHandle) {
     let handle = app.clone();
     std::thread::Builder::new()
         .name("library-scanner".into())
-        .spawn(move || crate::guard::keep_running("the scanner", move || {
+        .spawn(move || kael_kit::guard::keep_running("the scanner", move || {
             // After the first screen (it reads the library too).
             crate::startup::wait_for_ui(crate::startup::UI_AT_MOST);
             let _ = scan_all(&handle);

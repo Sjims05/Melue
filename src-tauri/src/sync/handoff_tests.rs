@@ -29,7 +29,7 @@ fn file(device: &str, share_ms: i64, queue: &[&str]) -> PlaybackFile {
 #[test]
 fn playback_files_are_told_from_music() {
     assert!(is_playback_file(".melue/playback/abc.json"));
-    assert!(!is_playback_file(".melue/playback/abc.json.melue-part") && !is_playback_file(".melue/playback"));
+    assert!(!is_playback_file(".melue/playback/abc.json.kael-part") && !is_playback_file(".melue/playback"));
     assert!(!is_playback_file("Artist/Album/song.mp3") && !is_playback_file(".melue/other/abc.json"));
 }
 

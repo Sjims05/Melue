@@ -13,7 +13,7 @@ use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use tauri::{AppHandle, Manager};
 
 use super::{m3u, scan, FolderKind, Library};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The watcher, and the folders it watches (by folder id).
 static WATCHING: Mutex<Option<(RecommendedWatcher, HashMap<i64, PathBuf>)>> = Mutex::new(None);

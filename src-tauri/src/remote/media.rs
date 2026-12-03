@@ -8,7 +8,7 @@ use tauri_plugin_native_audio::{NativeAudioExt, RemoteCommand, RemotePlayback};
 
 use super::control::{Command, RemoteState};
 use super::link::Connected;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// Setup: the controls' presses go to the device played on.
 pub fn start(app: &AppHandle) {

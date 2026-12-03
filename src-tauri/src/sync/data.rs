@@ -31,7 +31,7 @@ use crate::library::changes::{self, ChangeReason, LibraryChange};
 use crate::library::playback::DAY_MS;
 use crate::library::{err, now_ms, Folder, Library, Result};
 use crate::share::{Share, ShareError};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// Where the device files are on the share.
 pub const DIR: &str = ".melue/library";
@@ -466,7 +466,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-library-sync".into())
-        .spawn(move || crate::guard::keep_running("the library data sync", move || {
+        .spawn(move || kael_kit::guard::keep_running("the library data sync", move || {
             // After the library's start-up scan has had a moment.
             std::thread::sleep(Duration::from_secs(5));
             let _ = sender.send(());

@@ -7,7 +7,7 @@ use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use tauri::AppHandle;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 static STARTED: OnceLock<Instant> = OnceLock::new();
 /// The parts of setting up, as they're done: what, and when (ms).

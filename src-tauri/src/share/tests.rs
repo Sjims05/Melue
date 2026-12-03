@@ -1,146 +1,14 @@
-//! The share (mod.rs): paths, the folder share, the test kit, and (opt-in) the real NAS.
+//! The real NAS (opt-in: `cargo test real_nas -- --ignored`): the kit's SMB share against the share the development
+//! app is connected to. (The share's other tests are the kit's.)
 
-use std::io::{self, Read};
-
-use super::smb::{SmbConfig, SmbShare};
-use super::testkit::{FlakyShare, TestShare};
-use super::{clean_path, part_path, Share, ShareError};
-
-#[test]
-fn paths_stay_inside_the_music_folder() {
-    assert_eq!(clean_path("ABBA/Waterloo/01.mp3").unwrap(), "ABBA/Waterloo/01.mp3");
-    assert_eq!(clean_path("/ABBA//./Waterloo/").unwrap(), "ABBA/Waterloo");
-    assert_eq!(clean_path("ABBA\\Waterloo").unwrap(), "ABBA/Waterloo");
-    assert_eq!(clean_path("").unwrap(), "");
-    for escaping in ["../x", "a/../../x", "C:/x", "c:", "\\\\server\\share", "//server/share"] {
-        assert!(clean_path(escaping).is_err(), "{escaping}");
-    }
-    assert_eq!(part_path("ABBA/01.mp3"), "ABBA/.01.mp3.melue-part");
-    assert_eq!(part_path("state.json"), ".state.json.melue-part");
-}
-
-#[test]
-fn listing_skips_hidden_files_and_walking_finds_every_file() {
-    let t = TestShare::new("list");
-    t.add("ABBA/Waterloo/01.mp3", b"one");
-    t.add("ABBA/Waterloo/02.mp3", b"two!");
-    t.add("Queen/x.flac", b"q");
-    t.add(".hidden/secret.mp3", b"no");
-    t.add("ABBA/.DS_Store", b"no");
-    let top = t.share.list("").unwrap();
-    assert_eq!(top.iter().map(|e| (e.name.as_str(), e.is_dir)).collect::<Vec<_>>(), vec![("ABBA", true), ("Queen", true)]);
-    let walked = t.share.walk("").unwrap();
-    let paths: Vec<&str> = walked.iter().map(|e| e.path.as_str()).collect();
-    assert_eq!(paths, vec!["ABBA/Waterloo/01.mp3", "ABBA/Waterloo/02.mp3", "Queen/x.flac"]);
-    assert_eq!(walked[1].size, 4);
-    assert!(walked.iter().all(|e| e.modified_ms > 0));
-    assert_eq!(t.share.walk("ABBA").unwrap().len(), 2);
-
-    let file = t.share.stat("ABBA/Waterloo/01.mp3").unwrap().unwrap();
-    assert_eq!((file.name.as_str(), file.is_dir, file.size), ("01.mp3", false, 3));
-    assert!(t.share.stat("ABBA").unwrap().unwrap().is_dir);
-    assert_eq!(t.share.stat("nope.mp3").unwrap(), None);
-}
-
-#[test]
-fn files_are_read_and_written_safely() {
-    let t = TestShare::new("write");
-    let song = vec![7u8; 600 * 1024]; // a few chunks
-    let mut reported = Vec::new();
-    let size = t.share.write_from("New/Album/01.mp3", &mut &song[..], &mut |n| reported.push(n)).unwrap();
-    assert_eq!(size, song.len() as u64);
-    assert_eq!(reported.last(), Some(&(song.len() as u64)));
-    assert_eq!(t.share.read("New/Album/01.mp3").unwrap(), song);
-    // Replacing a file; nothing temporary left behind.
-    t.share.write("New/Album/01.mp3", b"replaced").unwrap();
-    assert_eq!(t.share.read("New/Album/01.mp3").unwrap(), b"replaced");
-    assert_eq!(t.all_files(), vec!["New/Album/01.mp3"]);
-
-    let mut copy = Vec::new();
-    let mut seen = 0;
-    assert_eq!(t.share.read_to("New/Album/01.mp3", &mut copy, &mut |n| seen = n).unwrap(), 8);
-    assert_eq!((copy.as_slice(), seen), (&b"replaced"[..], 8));
-}
-
-/// Gives some data, then fails: a file that can't be read to the end.
-struct Breaks {
-    left: usize,
-}
-
-impl Read for Breaks {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if self.left == 0 {
-            return Err(io::Error::other("the disk went away"));
-        }
-        let n = buf.len().min(self.left);
-        buf[..n].fill(1);
-        self.left -= n;
-        Ok(n)
-    }
-}
-
-#[test]
-fn a_write_that_fails_halfway_leaves_nothing_behind() {
-    let t = TestShare::new("halfway");
-    t.share.write("a.mp3", b"the old one").unwrap();
-    assert!(t.share.write_from("a.mp3", &mut Breaks { left: 300 * 1024 }, &mut |_| {}).is_err());
-    assert_eq!(t.share.read("a.mp3").unwrap(), b"the old one", "what was there is untouched");
-    assert!(t.share.write_from("b/new.mp3", &mut Breaks { left: 10 }, &mut |_| {}).is_err());
-    assert_eq!(t.all_files(), vec!["a.mp3"], "no half file, no temporary file");
-}
-
-#[test]
-fn renaming_deleting_and_folders() {
-    let t = TestShare::new("edit");
-    t.add("a.mp3", b"a");
-    t.add("b.mp3", b"b");
-    t.share.rename("a.mp3", "Moved/b.mp3").unwrap();
-    t.share.rename("b.mp3", "Moved/b.mp3").unwrap(); // replaces
-    assert_eq!(t.share.read("Moved/b.mp3").unwrap(), b"b");
-    assert!(!t.exists("a.mp3") && !t.exists("b.mp3"));
-    t.share.delete("Moved/b.mp3").unwrap();
-    t.share.delete("Moved/b.mp3").unwrap(); // not there: fine
-    t.share.create_dir_all("x/y/z").unwrap();
-    t.share.create_dir_all("x/y/z").unwrap();
-    assert!(t.path("x/y/z").is_dir());
-    t.share.delete_empty_dir("x/y/z").unwrap();
-    t.share.delete_empty_dir("x/y/z").unwrap();
-    assert!(!t.path("x/y/z").exists());
-}
-
-#[test]
-fn errors_say_what_went_wrong() {
-    let t = TestShare::new("errors");
-    assert!(matches!(t.share.read("missing.mp3"), Err(ShareError::NotFound { .. })));
-    assert!(matches!(t.share.list("missing"), Err(ShareError::NotFound { .. })));
-    assert!(t.share.read("../outside.txt").is_err(), "can't leave the music folder");
-    // A disconnected network drive: unreachable, not "empty".
-    let gone = super::folder::FolderShare::new(t.path("not-plugged-in"));
-    assert!(matches!(gone.list(""), Err(ShareError::Unreachable { .. })));
-    // The messages are for people.
-    let message = ShareError::Login { detail: "x".into() }.to_string();
-    assert!(message.contains("user name or password"), "{message}");
-}
-
-#[test]
-fn the_flaky_share_fails_when_told_to() {
-    let t = TestShare::new("flaky");
-    t.add("a.mp3", b"a");
-    let flaky = FlakyShare::new(t.share);
-    flaky.fail_next(2, ShareError::Unreachable { detail: "Wi-Fi off".into() });
-    assert!(matches!(flaky.read("a.mp3"), Err(ShareError::Unreachable { .. })));
-    assert!(flaky.walk("").is_err());
-    assert_eq!(flaky.read("a.mp3").unwrap(), b"a", "then it works again");
-    assert_eq!(flaky.calls(), 3);
-}
-
-// ---- the real NAS (opt-in)
+use kael_kit::share::smb::{SmbConfig, SmbShare};
+use kael_kit::share::{Share, ShareError};
 
 /// The share the development app is connected to: its library's share setting (read only), and the password from
 /// the system's secure store, where the app keeps it. Err: why it can't be used (no development app here, no SMB
 /// share set up, its password not kept). The test works in a folder of its own on it, removed afterwards.
 fn nas() -> Result<(SmbConfig, String), String> {
-    use super::secrets::{PasswordStore, SERVICE};
+    use super::secrets::{PasswordStore, Secrets};
     use super::setup::{ShareSettings, ShareSetup, PASSWORD_KEY};
     let appdata = std::env::var_os("APPDATA").ok_or("no APPDATA folder")?;
     let library = std::path::PathBuf::from(appdata).join(crate::IDENTITY).join("library.db");
@@ -156,7 +24,10 @@ fn nas() -> Result<(SmbConfig, String), String> {
     if password_store != PasswordStore::Secure {
         return Err("its share's password isn't kept (asked for each time)".into());
     }
-    let password = keyring::Entry::new(SERVICE, PASSWORD_KEY).and_then(|entry| entry.get_password()).map_err(|e| format!("its share's password: {e}"))?;
+    let password = kael_kit::secrets::SystemSecrets::new(super::secrets::SERVICE)
+        .get(PASSWORD_KEY)
+        .and_then(|password| password.ok_or_else(|| "not kept".into()))
+        .map_err(|e| format!("its share's password: {e}"))?;
     let config = SmbConfig { host, home_host, share, folder, user, password, ..Default::default() };
     let test_folder = format!("melue-test-{}-{}", std::process::id(), crate::library::testkit::unique());
     Ok((config, test_folder))

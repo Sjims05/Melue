@@ -16,7 +16,7 @@ use super::data::DeviceData;
 use super::handoff::share_path;
 use super::same_song::{plain_artist, plain_title, same_song, Songs};
 use crate::library::{err, Folder, Library, Result};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// A song a device has that isn't on the share, as the others see it (in its file on the share).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

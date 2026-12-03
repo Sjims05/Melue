@@ -22,7 +22,7 @@ use crate::library::{err, now_ms, scanner, Folder, Library, Result};
 use crate::share::commands::with_stores;
 use crate::share::setup::{self, SetupError, ShareSetup};
 use crate::share::{Share, ShareError, Watch};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 pub const STATUS_EVENT: &str = "sync-status";
 const LAST_SYNC: &str = "sync_last";
@@ -485,7 +485,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-sync".into())
-        .spawn(move || crate::guard::keep_running("the sync", move || {
+        .spawn(move || kael_kit::guard::keep_running("the sync", move || {
             // After the library's start-up scan has had a moment.
             std::thread::sleep(Duration::from_secs(3));
             let _ = sender.send(Trigger::Start);

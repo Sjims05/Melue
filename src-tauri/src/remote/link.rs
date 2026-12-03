@@ -19,7 +19,7 @@ use super::{key, media, presence, server};
 use crate::library::Library;
 use crate::sync::handoff::{self, Playback};
 use tauri_plugin_native_audio::NativeAudioExt;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 pub const STATE_EVENT: &str = "remote-state";
 pub const ERROR_EVENT: &str = "remote-error";

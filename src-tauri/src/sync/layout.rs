@@ -28,7 +28,7 @@ use crate::library::{err, scanner, Folder, Library, Result};
 use crate::share::commands::with_stores;
 use crate::share::setup::{self, ShareSetup};
 use crate::share::{Share, ShareError};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The layout the share was last put in completely (empty: never): new songs are tidied only when it's the
 /// chosen one. Kept here as the share last said.

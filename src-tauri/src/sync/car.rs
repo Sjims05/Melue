@@ -268,7 +268,7 @@ mod android {
 
     /// To Android's log and Melue's log file (logging.rs).
     fn log(text: &str) {
-        crate::logging::write(&format!("car: {text}"));
+        kael_kit::log::write(&format!("car: {text}"));
     }
 
     fn text(env: &mut JNIEnv, s: &JString) -> Option<String> {

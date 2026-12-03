@@ -20,7 +20,7 @@ use super::server::{Hello, PROOF};
 use super::Allow;
 pub use crate::library::shared_lists::SharedList;
 use crate::library::now_ms;
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// What the controller asks of the device playing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 const LABEL: &str = "tray";
 /// Its width (logical pixels) and its room from the taskbar; its height is its page's (tray_fit), until known this.

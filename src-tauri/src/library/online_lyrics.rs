@@ -13,7 +13,7 @@ use serde::Deserialize;
 use tauri::{AppHandle, Manager};
 
 use super::{err, now_ms, Library, Result};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 /// The library setting: "0" switches it off (on by default).
 pub const SETTING: &str = "lyrics_online";
@@ -316,7 +316,7 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("melue-lyrics".into())
-        .spawn(move || crate::guard::keep_running("online lyrics", move || {
+        .spawn(move || kael_kit::guard::keep_running("online lyrics", move || {
             crate::startup::wait_for_ui(crate::startup::UI_AT_MOST);
             loop {
                 round(&app);

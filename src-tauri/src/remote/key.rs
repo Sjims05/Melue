@@ -10,7 +10,7 @@ use sha2::Sha256;
 use tauri::AppHandle;
 
 use crate::share::{Share, ShareError};
-use crate::guard::Locked;
+use kael_kit::guard::Locked;
 
 const FILE: &str = ".melue/remote-key";
 /// How old (or how far ahead) a proof may be.
