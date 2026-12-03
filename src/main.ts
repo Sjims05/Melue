@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { updatedFrom } from "./lib/updatedNote";
 import "./style.css";
 // Light or dark (follows the system unless set): the kit applies it when loaded.
-import "@kael/kit";
+import { startCopyMenu, startHoverTips } from "@kael/kit";
 import { isMobile } from "./platform";
 import { startPlayback } from "./library/playback";
 import { syncNowPlaying } from "./player/nowPlaying";
@@ -14,25 +14,18 @@ import { startSync } from "./library/sync";
 import DesktopShell from "./shells/desktop/DesktopShell.vue";
 import MobileShell from "./shells/mobile/MobileShell.vue";
 import { devBuild, readDevBuild } from "./lib/devBuild";
-import { startTrail } from "./lib/report/trail";
+import { startMelueTrail } from "./lib/report/trail";
 import { appearance } from "./lib/appearance";
-import { offerCopy } from "./lib/copyMenu";
-import { startHoverTips } from "./lib/hoverTips";
+import { troubleshootingDetails } from "./settings/troubleshooting";
 import { addDevPage, preloadPages, router, startPage } from "./router";
 
-// Hover tips in Melue's style (every title: lib/hoverTips.ts).
+// Hover tips in the suite's style (every title).
 startHoverTips();
 
 // No browser right-click menu: Melue's own menus (e.g. a setting's "Reset to default") open where there is one; on an
-// error, Copy (lib/copyMenu.ts). Text fields keep the browser's, for copy and paste.
-document.addEventListener("contextmenu", (e) => {
-  if ((e.target as Element | null)?.closest?.("input, textarea, [contenteditable]")) return;
-  // Sent by a key (M, Shift+F10): no browser menu comes of it, and Melue's own opens just after.
-  if (keyRightClicks.has(e)) return;
-  const taken = e.defaultPrevented;
-  e.preventDefault();
-  if (!taken) offerCopy(e, isMobile);
-});
+// error, Copy and Copy with troubleshooting details (the kit's copy menu). Text fields keep the browser's. A right-click
+// sent by a key (M, Shift+F10) is left alone: Melue's own menu opens just after.
+startCopyMenu({ details: troubleshootingDetails, phone: () => isMobile, skip: (e) => keyRightClicks.has(e) });
 
 async function start(shell = isMobile ? MobileShell : DesktopShell) {
   // Opening without a page asked for: the one Start on says (Display settings), there before the app mounts (mounting
@@ -74,8 +67,8 @@ async function start(shell = isMobile ? MobileShell : DesktopShell) {
   }
   // Updating itself from the newest published release (lib/updates.ts).
   if (isTauri()) import("./lib/updates").then(({ followUpdates }) => followUpdates()).catch(() => {});
-  // What a bug report says was done before it: the last steps and errors (lib/report/trail.ts).
-  startTrail();
+  // What a bug report says was done before it: the last steps and errors (the kit's trail, lib/report/trail.ts).
+  startMelueTrail();
   // Connect device: playing on another of your devices (player/remotePlayback.ts).
   if (isTauri()) import("./player/remotePlayback").then(({ startRemotePlayback }) => startRemotePlayback()).catch(() => {});
   // Whether a share is set up (sync buttons show only then), kept live.

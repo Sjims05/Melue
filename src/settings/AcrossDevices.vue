@@ -8,21 +8,15 @@
  * Melue's playback sync settings (library/sync.ts: playbackSync). An empty name goes back to the system's name. Only
  * with a share: it all goes through the share.
  */
+import { Button, Chevron, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropValue, EditRow, everyWhileShown, IconTile, onPageLoad, resetTo, Reveal, Segmented, SettingsBadge, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, StatusDot, Stepper, Switch, usePhone } from '@kael/kit'
 import { Ellipsis, Monitor, Smartphone } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ref, watch } from 'vue'
 import { settingsArrived } from './sharedSettings'
-import { Chevron, ConfirmDialog, DropValue, EditRow, IconTile, resetTo, Reveal, Segmented, SettingsBadge, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, StatusDot, Stepper } from '@/components/settings'
-import { usePhone } from '@/lib/phone'
 import { playingOn } from '@/player/playingOn'
 import { remote, type Allow, type Device, type RemoteSettings } from '@/library/remote'
 import { ago } from './format'
 import { playbackSync, sync, type PlaybackMode, type PlaybackSettings } from '@/library/sync'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { PLAYBACK_DEFAULTS } from './defaults'
-import { everyWhileShown } from '@/lib/whileShown'
 
 const MODES = [['ask', 'Ask'], ['follow', 'Follow'], ['off', 'Off']] as const
 const MODE_LINE: Record<PlaybackMode, string> = {

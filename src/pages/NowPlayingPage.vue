@@ -7,6 +7,7 @@
  * queue after the playing song): white or like the cards (Display settings), opened with its chevron or the player
  * bar's queue button (?queue=open), with drag, ✕, Clear and double-click to play.
  */
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, openMenu, usePhone } from '@kael/kit'
 import { ChevronDown, Ellipsis, Library, MonitorSpeaker, Music, Repeat, Search, Shuffle, Volume1, Volume2, VolumeX } from '@lucide/vue'
 import LikeHeart from '@/components/player/LikeHeart.vue'
 import LyricsPanel from '@/components/player/LyricsPanel.vue'
@@ -20,13 +21,12 @@ import { connectedTo } from '@/player/playingOn'
 import { useRoute, useRouter } from 'vue-router'
 import Slider from '@/components/player/Slider.vue'
 import { AddToPlaylist, songMenu, SongList, SongMenuArea, type SongAction } from '@/components/songs'
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { appearance, primaryArea } from '@/lib/appearance'
 import { isDesktop } from '@/platform/platform'
 import { followLyrics } from '@/player/lyrics'
 import { upNextOpen } from '@/player/upNext'
 import { songAction } from '@/player/songs'
+import { coverLead } from '@/components/covers'
 import {
   clearUpNext,
   current,
@@ -54,8 +54,6 @@ import {
   upNext,
   upNextShown,
 } from '@/player/nowPlaying'
-import { openMenu } from '@/lib/menuDrawer'
-import { usePhone } from '@/lib/phone'
 
 const route = useRoute()
 const state = computed(() => nowPlaying.state)
@@ -179,11 +177,11 @@ const menu = computed(() => (current.value ? songMenu(current.value).filter((i) 
 // A phone: More actions opens the song's menu as a drawer.
 const phone = usePhone()
 // A phone's full-size lyrics have their own controls at the bottom: notes and the "Playing on" pill go above them, just
-// over the lyrics' fade (shells/Toasts.vue).
+// over the lyrics' fade (shells/AppToasts.vue).
 watch(() => phone && lyricsFull.value && !!current.value, (on) => document.documentElement.toggleAttribute('data-lyrics-full', on), { immediate: true })
 function openSongMenu() {
   const song = current.value
-  if (song) openMenu({ title: song.title, subtitle: song.artist, cover: { image: song.cover }, items: menu.value, pick: (a) => songAction(song, a as SongAction), song })
+  if (song) openMenu({ title: song.title, subtitle: song.artist, lead: coverLead({ image: song.cover }), items: menu.value, pick: (a) => songAction(song, a as SongAction), extra: { song } })
 }
 // A button's colour is one class or the other (two colour classes: the stylesheet's order would decide, not this).
 const BIG = 'relative grid size-11 place-items-center rounded-md transition-colors hover:text-foreground [&_svg]:size-5'

@@ -9,7 +9,7 @@
  */
 import { AudioLines, ClipboardList, Cloud, EyeOff, FileDown, ImageMinus, ImagePlus, Info, LayoutGrid, Link, Link2, ListEnd, Lock, Pencil, RefreshCw, Shuffle, Trash2, Unlink, User } from '@lucide/vue'
 import { NextIcon, PlayIcon } from '@/components/player/icons'
-import type { Component } from 'vue'
+import type { MenuItem } from '@kael/kit'
 
 export type CoverAction =
   | 'play'
@@ -53,19 +53,8 @@ export type CoverKind =
   /** An artist or a music folder (their rows): only playing them. */
   | { kind: 'list' }
 
-/** One item in a card's (or song's) menu. */
-export interface MenuItem<A extends string = string> {
-  action: A
-  label: string
-  /** None: a choice in a phone's choice drawer (DropValue). */
-  icon?: Component
-  /** The icon filled (Remove from liked). */
-  filled?: boolean
-  /** It takes something away (red). */
-  danger?: boolean
-  /** A line above it. */
-  apart?: boolean
-}
+/** One item in a card's (or song's) menu: the kit's menu item. */
+export type { MenuItem }
 
 /** `exportable`: a playlist's or a Made for you list's Export as .m3u8 (desktop). */
 export function coverMenu(what: CoverKind, exportable = false): MenuItem<CoverAction>[] {

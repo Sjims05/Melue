@@ -4,19 +4,18 @@
  * 48 min", the artist linking to their page), Play and Shuffle; then its songs in order, with their track numbers
  * (no covers: they're all the album's), under "Disc 1", "Disc 2" when it has more than one. It follows the library.
  */
+import { Button, count, EmptyState, totalLength } from '@kael/kit'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, type RouteLocationNormalized } from 'vue-router'
-import { EmptyState, ListHeader } from '@/components/page'
+import { ListHeader } from '@/components/page'
 import { SongList, type Song } from '@/components/songs'
 import { coverUrl, library, type AlbumPage, type Source } from '@/library'
-import { count, totalLength } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { coverMenu, type CoverAction } from '@/components/covers'
 import { listAction, playList, playSong, songAction, trackSong } from '@/player/songs'
 import { goBack, setPageTitle } from '@/router'
 import { Disc3 } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
 
 const route = useRoute()
 // This page's own address and album (the route moves on when another page opens on top of it).

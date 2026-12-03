@@ -14,7 +14,7 @@ import { library } from '@/library'
 import { isAndroid, isMobile } from '@/platform'
 import { troubleshootingDetails } from '@/settings/troubleshooting'
 import { outline } from './outline'
-import { pauseTrail, trail, type Noted } from './trail'
+import { pauseTrail, trail, type Noted } from '@kael/kit'
 
 export type PartId = 'device' | 'steps' | 'screen' | 'errors' | 'state' | 'log'
 export type Part = { id: PartId; title: string; text: string; include: boolean }

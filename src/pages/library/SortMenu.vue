@@ -3,11 +3,8 @@
  * A list's sort menu (the Library tabs): a button with the order shown ("Title"), opening the choices (on a phone in
  * the menu drawer).
  */
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, openMenu, usePhone } from '@kael/kit'
 import { ArrowDownUp } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { openMenu } from '@/lib/menuDrawer'
-import { usePhone } from '@/lib/phone'
 
 const props = defineProps<{ options: readonly (readonly [T, string])[] }>()
 const model = defineModel<T>({ required: true })

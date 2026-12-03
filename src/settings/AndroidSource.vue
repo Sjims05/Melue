@@ -5,15 +5,12 @@
  *
  * "All music" is Melue's android_media folder: switching to chosen folders removes it (asked first).
  */
+import { Button, ConfirmDialog, onPageLoad, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Switch } from '@kael/kit'
 import { Check } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { ConfirmDialog, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library, type FolderCovers, type MusicAccess } from '@/library'
 import { share, sync } from '@/library/sync'
 import { storage } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { libraryState, refreshLibrary, startLibraryState } from './libraryState'
 
 const SOURCES = [['all', 'All music'], ['chosen', 'Chosen folders']] as const

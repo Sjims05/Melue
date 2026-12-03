@@ -3,10 +3,8 @@
  * "Add from Spotify": a Spotify playlist's link (Share → Copy link on Spotify; a public playlist) becomes a playlist
  * here that follows it (src-tauri library/spotify.rs). Emits the new playlist's id.
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field } from '@kael/kit'
 import { ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Field } from '@/components/settings'
 import { library } from '@/library'
 
 const open = defineModel<boolean>('open', { required: true })

@@ -5,20 +5,18 @@
  * its own heading ("Album/CD1"). A big folder (all your music) scrolls like the Songs tab: only what's on screen is
  * drawn. It follows the library.
  */
+import { Button, count, EmptyState, SettingsBadge, totalLength } from '@kael/kit'
 import { Cloud, Folder } from '@lucide/vue'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, type RouteLocationNormalized } from 'vue-router'
 import { AUTO_COVERS, coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, ListHeader } from '@/components/page'
-import { SettingsBadge } from '@/components/settings'
+import { ListHeader } from '@/components/page'
 import { VirtualSongList, type Song } from '@/components/songs'
 import { library, type MusicFolder, type Source, type Track } from '@/library'
-import { count, totalLength } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { listAction, playList, playSong, songAction, trackSong } from '@/player/songs'
 import { goBack, setPageTitle } from '@/router'
-import { Button } from '@/components/ui/button'
 
 const route = useRoute()
 // This page's own address and folder (the route moves on when another page opens on top of it).

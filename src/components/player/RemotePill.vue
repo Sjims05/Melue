@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The connection, where toasts show (shells/Toasts.vue: they come above it), for as long as it lasts: "Playing on
+ * The connection, where toasts show (shells/AppToasts.vue: they come above it), for as long as it lasts: "Playing on
  * <device>" on the device controlling, "Played from <device>" on the one played on. The toasts' look, as a pill (a
  * state, not a note that goes). Tapping it opens Connect device (a menu on a computer, the drawer on a phone). While
  * it shows, pages get its room at their end (style.css: data-connection-note), so their last row scrolls clear of it.

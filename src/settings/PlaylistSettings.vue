@@ -4,13 +4,11 @@
  * deleted in the last 30 days (Restore, on every device), and playlist files you let go of (Follow again: linked as a
  * new playlist). Hiding, deleting and stopping following say where to find these.
  */
+import { Button, onPageLoad, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Stepper } from '@kael/kit'
 import { computed, onActivated, onUnmounted, ref, watch } from 'vue'
 import { settingsArrived } from './sharedSettings'
-import { Button } from '@/components/ui/button'
-import { SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Stepper } from '@/components/settings'
 import { AUTO_PLAYLIST_SIZES, library, type AutoPlaylist, type DeletedLinkedPlaylist, type LetGoFile } from '@/library'
 import { librarySync, type DeletedPlaylist } from '@/library/sync'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { when } from './format'
 
 const auto = ref<AutoPlaylist[] | null>(null)

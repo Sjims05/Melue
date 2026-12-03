@@ -2,8 +2,8 @@
  * "Find lyrics online" (Playback settings; src-tauri library/online_lyrics.rs): on by default, kept in Melue's settings
  * ("lyrics_online": "0" is off), shared across devices like the others (sharedSettings.ts).
  */
+import { resetTo } from '@kael/kit'
 import { reactive } from 'vue'
-import { resetTo } from '@/components/settings'
 import { library } from '@/library'
 
 const KEY = 'lyrics_online'

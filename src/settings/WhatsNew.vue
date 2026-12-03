@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** What's new (About): each version's summary and points, newest first (lib/whatsNew.ts, from CHANGELOG.md). */
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { versions } from '@/lib/whatsNew'
 
 const open = defineModel<boolean>('open', { required: true })

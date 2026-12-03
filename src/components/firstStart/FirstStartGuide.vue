@@ -12,10 +12,9 @@
  * As a new device (`pretend`, Melue Dev): the share and the folders as on a fresh start, and nothing saved (the look
  * changes only for the moment). On a computer it covers the top bar: a bar to drag the window by, and its buttons.
  */
+import { Button, IconTile, SettingsCard, SettingsLabel, SettingsRow } from '@kael/kit'
 import { ArrowLeft, Check, Folder, Laptop, Plus, Smartphone } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { IconTile, SettingsCard, SettingsLabel, SettingsRow } from '@/components/settings'
 import { playbackSync, sync, syncing } from '@/library/sync'
 import { closeFirstStart, firstStart } from '@/lib/firstStart'
 import { isDesktop, storage } from '@/platform'

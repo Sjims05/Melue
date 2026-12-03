@@ -5,15 +5,11 @@
  * this computer; with neither, the Music folder (added as a music folder). On a playlist's page they can go into it
  * too (ticked). Adding, it says what it did.
  */
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogTitle, RadioGroup, RadioGroupItem, Reveal } from '@kael/kit'
 import { Plus } from '@lucide/vue'
 import { audioDir } from '@tauri-apps/api/path'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Reveal } from '@/components/settings'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { library } from '@/library'
 import { sync } from '@/library/sync'
 import { isDesktop } from '@/platform'

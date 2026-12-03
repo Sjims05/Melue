@@ -8,16 +8,12 @@
  * a menu's Rename): Enter or leaving it saves (`rename`), Escape doesn't. `menu`: the list's card menu (`action`), in
  * the ⋯ button and as the right-click menu of the whole heading (the cover, the title, anywhere in it).
  */
+import { Button, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, openMenu, useLongPress, usePhone } from '@kael/kit'
+import { coverLead } from '@/components/covers'
 import { Ellipsis, Shuffle } from '@lucide/vue'
 import { nextTick, ref, type Component } from 'vue'
 import { Cover, type CoverColors, type MenuItem } from '@/components/covers'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PlayIcon } from '@/components/player/icons'
-import { Button } from '@/components/ui/button'
-import { usePhone } from '@/lib/phone'
-import { useLongPress } from '@/lib/longPress'
-import { openMenu } from '@/lib/menuDrawer'
 
 const props = defineProps<{
   title: string
@@ -38,7 +34,7 @@ const emit = defineEmits<{ play: []; shuffle: []; rename: [name: string]; action
 const phone = usePhone()
 const openListMenu = () =>
   props.menu &&
-  openMenu({ title: props.title, cover: { image: props.image, colors: props.colors, icon: props.icon, collage: props.collage }, items: props.menu, pick: (a) => emit('action', a) })
+  openMenu({ title: props.title, lead: coverLead({ image: props.image, colors: props.colors, icon: props.icon, collage: props.collage }), items: props.menu, pick: (a) => emit('action', a) })
 
 const press = useLongPress(() => !editing.value && openListMenu())
 

@@ -5,10 +5,10 @@
  * `READY` it stays and spins (`refreshing`) until it's done. Starts only on a page scrolled to its top; sliders, drag
  * handles and text fields keep their own drags.
  */
+import { toast } from '@kael/kit'
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { library } from '@/library'
 import { describeSyncFailure, sync, syncing, type SyncFailure } from '@/library/sync'
-import { toast } from '@/lib/toast'
 import { router } from '@/router'
 
 const OWN_DRAG = '[role=slider], .song-handle, input, textarea, [data-no-pull]'

@@ -22,9 +22,7 @@ import { library } from '@/library'
 import { firstStart } from '@/lib/firstStart'
 import { afterUpdate, whatsNew } from '@/components/whatsNew/whatsNew'
 import { isMobile } from '@/platform'
-import { drawerMenu, openMenu } from './menuDrawer'
-import { toast } from './toast'
-import { newer } from './version'
+import { drawerMenu, newer, openMenu, toast } from '@kael/kit'
 
 type Update = NonNullable<Awaited<ReturnType<typeof import('@tauri-apps/plugin-updater').check>>>
 

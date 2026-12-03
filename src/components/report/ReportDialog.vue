@@ -6,17 +6,13 @@
  * (Settings: Connections), or kept to send later (offline, or not signed in here: another device signed in sends it
  * through the share), or copied. A screenshot taken for it (when kept) can be dropped here.
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, pauseTrail, SettingsTip, Switch } from '@kael/kit'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { ChevronDown } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Switch } from '@/components/ui/switch'
-import { SettingsTip } from '@/components/settings'
 import { discardReport, makeReport, noteRest, reportBody, reportTitle, reporting, saveReport, type Report } from '@/lib/report/report'
-import { pauseTrail } from '@/lib/report/trail'
 
 const router = useRouter()
 const step = ref<'write' | 'review' | 'sent' | 'later'>('write')

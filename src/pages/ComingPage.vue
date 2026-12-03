@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A page opened on top of another (an artist, an album, a folder, a playlist), until its step builds it. */
+import { PageHeader, PlannedCard } from '@kael/kit'
 import { useRoute } from 'vue-router'
-import { PageHeader, PlannedCard } from '@/components/page'
 
 const route = useRoute()
 </script>

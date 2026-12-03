@@ -12,16 +12,12 @@
  *
  * Copies of synced songs are handled on the status card above (Melue counts them for the whole library).
  */
+import { Button, Checkbox, Chevron, ConfirmDialog, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EditRow, IconTile, onPageLoad, Reveal, SettingsBadge, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@kael/kit'
 import { Cloud, CloudUpload, Ellipsis, FilePlus, Folder, Plus, Smartphone } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Chevron, ConfirmDialog, EditRow, IconTile, Reveal, SettingsBadge, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library, type MusicFolder } from '@/library'
 import { describeSyncFailure, moving, share, sync, type LocalSong } from '@/library/sync'
 import { isAndroid, isDesktop, isMobile, storage } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { adding, pickSongs } from './addSongs'
 import { readablePath, size, whereOriginalsGo } from './format'
 import { libraryState, onlyHereSongs, refreshLibrary, startLibraryState } from './libraryState'

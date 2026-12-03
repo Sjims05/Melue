@@ -6,14 +6,13 @@
  * songs another device added that aren't on this device yet; a linked playlist's songs new in the file or removed here
  * are greyed with Add / Restore. It follows the library.
  */
+import { Button, EmptyState, SettingsBadge, SettingsTip } from '@kael/kit'
 import { CircleAlert, FileText, ListMusic } from '@lucide/vue'
 import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { useRoute, type RouteLocationNormalized } from 'vue-router'
 import { coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, ListHeader } from '@/components/page'
-import { SettingsBadge, SettingsTip } from '@/components/settings'
+import { ListHeader } from '@/components/page'
 import { FileOff, NOT_HERE, SongList, SpotifyOff, type Song, type SongAction } from '@/components/songs'
-import { Button } from '@/components/ui/button'
 import { library, type Playlist, type PlaylistEntry, type Source } from '@/library'
 import { librarySync, sync, type PlaylistConflict } from '@/library/sync'
 import { isDesktop } from '@/platform/platform'

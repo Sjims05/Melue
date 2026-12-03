@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The keyboard shortcuts (lib/hotkeys.ts), opened with ? (and from About). */
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { SHORTCUTS, shortcuts } from '@/lib/hotkeys'
 import { nextTick, ref, watch } from 'vue'
 

@@ -7,15 +7,15 @@
  * an ✕ for it). Nothing loaded: it stays, empty ("Nothing playing"),
  * like a computer's player bar, unless Display's "Hide the player when nothing is loaded" is on.
  */
+import { openMenu, useLongPress } from '@kael/kit'
+import { coverLead } from '@/components/covers'
 import { MonitorSpeaker, Music, X } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { NextIcon, PauseIcon, PlayIcon } from '@/components/player/icons'
 import { useSlide } from '@/components/player/slide'
 import { PlayingBars } from '@/components/songs'
 import { clearPlayer, current, next, nothingHere, nowPlaying, position, togglePlay } from '@/player/nowPlaying'
-import { useLongPress } from '@/lib/longPress'
 import { appearance } from '@/lib/appearance'
-import { openMenu } from '@/lib/menuDrawer'
 import { openDevicesDrawer } from '@/player/remotePlayback'
 import { connectedTo } from '@/player/playingOn'
 
@@ -38,7 +38,7 @@ const press = useLongPress(() => {
   openMenu({
     title: playing?.title ?? 'Nothing playing',
     subtitle: playing?.artist ?? undefined,
-    cover: { image: playing?.cover ?? undefined, placeholder: Music },
+    lead: coverLead({ image: playing?.cover ?? undefined, placeholder: Music }),
     items: [
       // As Now playing's button: the device it's connected to, while it is.
       { action: 'devices', label: connectedTo() ?? 'Connect device', icon: MonitorSpeaker },

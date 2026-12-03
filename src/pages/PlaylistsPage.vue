@@ -8,16 +8,13 @@
  * Liked songs, the Top songs lists and the music folders, each can be hidden (Settings shows them
  * again). It follows the library and the sync.
  */
+import { Button, count, EmptyState, PageHeader, SettingsTip } from '@kael/kit'
 import { AudioLines, CircleAlert, ListMusic, Plus } from '@lucide/vue'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { CoverBadge, CoverCard, coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, PageHeader } from '@/components/page'
-import { SettingsTip } from '@/components/settings'
-import { Button } from '@/components/ui/button'
 import { library, type AutoPlaylist, type DeletedLinkedPlaylist, type Playlist } from '@/library'
 import { librarySync, sync, type DeletedPlaylist, type PlaylistConflict } from '@/library/sync'
-import { count } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { exportList, listAction } from '@/player/songs'
 import { usePlaylistActions } from './playlists/actions'

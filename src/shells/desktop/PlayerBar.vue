@@ -3,7 +3,7 @@
  * The player bar, at the bottom of every page but Now playing (Melue's design): the song (its cover and words open Now
  * playing) with the playing bars; then, well apart, shuffle, previous, play / pause, next, repeat (on: white with a dot
  * under it; repeat one: a "1"; the player's own icons, components/player/icons.ts); the seek bar with both times; then
- * the heart, Connect device (with a connection, its pill just above the bar: shells/Toasts.vue), the queue (Now playing with Up next open) and ✕ (stops and empties the
+ * the heart, Connect device (with a connection, its pill just above the bar: shells/AppToasts.vue), the queue (Now playing with Up next open) and ✕ (stops and empties the
  * player). Always there: with nothing in the queue it's empty ("Nothing playing", the note icon for a cover, as a
  * song that can't play has), only shuffle and repeat on (they're for what's played next).
  */

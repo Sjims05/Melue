@@ -4,11 +4,10 @@
  * (src-tauri sync/mobile.rs). Shown on every device (settings sync), marked as being about phones: a phone shows its
  * own use, a computer the phones' (each sends it with its library data).
  */
+import { onPageLoad, resetTo, Reveal, Segmented, SettingsCard, SettingsHeading, SettingsRow } from '@kael/kit'
 import { computed, ref } from 'vue'
-import { resetTo, Reveal, Segmented, SettingsCard, SettingsHeading, SettingsRow } from '@/components/settings'
 import { syncing, type DeviceMobileUse } from '@/library/sync'
 import { isMobile } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { SYNC_DEFAULTS } from './defaults'
 import MobileLimits from './MobileLimits.vue'
 import { ordinal, size } from './format'

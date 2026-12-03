@@ -4,22 +4,9 @@
  * playlists, a ✓ on the ones that have the song (picking one adds it again). The list is read as it opens. Nothing
  * without the app's picker (PLAYLIST_PICKER).
  */
+import { ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@kael/kit'
 import { Check, ListMusic, Plus } from '@lucide/vue'
 import { computed, inject, ref } from 'vue'
-import {
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from '@/components/ui/context-menu'
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-} from '@/components/ui/dropdown-menu'
 import { PLAYLIST_PICKER, type PlaylistChoice } from './playlistPicker'
 import type { Song } from './songMenu'
 

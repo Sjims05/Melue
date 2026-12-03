@@ -5,10 +5,9 @@
  * tip) goes to the share's form under Library. It gives the rows' right-click menus their extras (settingsMenu.ts),
  * and opens at a setting when asked (?setting=sync.atStart).
  */
+import { PageHeader, providePageLoading, SETTING_MENU, SettingsHeading, SettingsLabel } from '@kael/kit'
 import { computed, nextTick, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PageHeader } from '@/components/page'
-import { SETTING_MENU, SettingsHeading, SettingsLabel } from '@/components/settings'
 import { isAndroid, isDesktop } from '@/platform'
 import AboutSettings from './AboutSettings.vue'
 import AcrossDevices from './AcrossDevices.vue'
@@ -30,14 +29,13 @@ import SyncStatusCard from './SyncStatusCard.vue'
 import SyncTriggers from './SyncTriggers.vue'
 import { sync } from '@/library/sync'
 import { ago } from './format'
-import { providePageLoading } from '@/components/page/pageLoading'
 import { createSettingsMenu, goToSetting } from './settingsMenu'
 import { useShownSync } from './shownSync'
 import { settingsTouched } from './sharedSettings'
 
 provide(SETTING_MENU, createSettingsMenu())
 
-// Shown once its parts have their first data (pageLoading.ts); a skeleton until then: the first sections' shapes.
+// Shown once its parts have their first data (the kit's onPageLoad); a skeleton until then: the first sections' shapes.
 const ready = providePageLoading()
 const SKELETON = [{ rows: 1 }, { rows: 3 }, { rows: 4 }]
 

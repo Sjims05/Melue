@@ -6,9 +6,9 @@
  * one shows where it changes). The rows are the usual SongRow: the playing song highlighted with its bars, ▶ ♥ ⋯.
  * `slide`: a new order glides into place (a song moved up lifts over the others, as dragged, without growing).
  */
+import { usePhone } from '@kael/kit'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { usePhone } from '@/lib/phone'
 import SongRow from './SongRow.vue'
 import { provideBadgeLevels } from './badgeFit'
 import type { Song, SongAction, SongMenuPlace } from './songMenu'

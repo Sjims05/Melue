@@ -6,19 +6,13 @@
  * synced songs (Remove copies; per music folder when they're in more than one). A row with songs opens their list:
  * tick some (or all), and its action at the bottom does those: Forget, Move to sync, Put on share.
  */
+import { Button, Checkbox, Chevron, ConfirmDialog, Dialog, DialogContent, DialogDescription, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconTile, onPageLoad, Reveal, SettingsCard, SettingsRow, SettingsTip, StatusDot, TextSwap } from '@kael/kit'
 import { CloudUpload, Copy, Ellipsis, FileQuestion, MonitorSmartphone } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Chevron, ConfirmDialog, IconTile, Reveal, SettingsCard, SettingsRow, SettingsTip, StatusDot } from '@/components/settings'
 import { library } from '@/library'
 import { describeSyncFailure, moving, syncing } from '@/library/sync'
 import { loadSyncSettings, saveSyncSettings, syncSettings } from './syncSettings'
 import { isMobile } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
-import TextSwap from '@/components/page/TextSwap.vue'
 import { ago, readablePath, size, when, whereOriginalsGo } from './format'
 import { lastScan, libraryState, onlyHereSongs, refreshLibrary, startLibraryState } from './libraryState'
 

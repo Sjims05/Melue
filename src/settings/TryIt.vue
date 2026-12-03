@@ -4,9 +4,9 @@
  * the playlist changes step by step (Next change / Back), and the queue shows what the current choices do with it.
  * Change a choice at any step and the queue updates (queueFollow.ts: simulate).
  */
+import { Button } from '@kael/kit'
 import { ArrowLeft, AudioLines } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { Button } from '@/components/ui/button'
 import type { QueueFollow } from '@/library'
 import { NEW_SONG, simulate, STEPS } from './queueFollow'
 

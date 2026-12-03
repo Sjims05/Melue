@@ -5,8 +5,7 @@
  * (offloadSupport.ts); the whole story (a limit of the phone, not Melue's) is its About this setting (registry.ts).
  * The Audio settings show it with the phone's real answer; the Dev page shows it for pretend phones.
  */
-import { SettingsRow } from '@/components/settings'
-import { Switch } from '@/components/ui/switch'
+import { SettingsRow, Switch } from '@kael/kit'
 import type { OffloadChoice } from './offloadSupport'
 
 defineProps<{ choice: OffloadChoice }>()

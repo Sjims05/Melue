@@ -4,12 +4,9 @@
  * the share), and how the share's folders are laid out. Changing the layout offers to put the share's songs into it
  * (they move on the share, for every device), with an example of what moves.
  */
+import { Button, onPageLoad, resetTo, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Stepper, Switch } from '@kael/kit'
 import { computed, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { resetTo, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Stepper } from '@/components/settings'
 import { describeSyncFailure, shareLayout, sync, type LayoutStatus, type ReorganiseResult, type ShareLayout } from '@/library/sync'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { SYNC_DEFAULTS } from './defaults'
 import { loadSyncSettings, resetSync, saveSyncSettings, syncSettings } from './syncSettings'
 

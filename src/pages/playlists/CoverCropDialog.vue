@@ -3,11 +3,10 @@
  * Change cover: pick a picture (JPEG, PNG or WebP) or drop one on Melue, then choose its square: drag the picture to
  * move it, zoom with the slider or the mouse wheel. Save hands back the square, 1000 px, as a JPEG (`save`).
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { ImagePlus } from '@lucide/vue'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { library } from '@/library'
 import { adding } from '@/settings/addSongs'
 

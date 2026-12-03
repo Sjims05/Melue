@@ -5,8 +5,8 @@
  * file (the songs stay, the file is left alone), and the About items (synced, only on this device, following a file
  * or Spotify).
  */
+import { ConfirmDialog } from '@kael/kit'
 import { computed } from 'vue'
-import { ConfirmDialog } from '@/components/settings'
 import type { PlaylistAsk } from './actions'
 
 const asking = defineModel<PlaylistAsk | null>({ required: true })

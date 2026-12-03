@@ -5,11 +5,10 @@
  * to taste (tastes.ts, with a `since`) are asked on a page after them, as the first-start guide asks them; everything
  * else just gets its default.
  */
+import { newer, toast } from '@kael/kit'
 import { Sparkles } from '@lucide/vue'
 import { defineAsyncComponent, reactive, ref, shallowRef, type Component } from 'vue'
 import { readTastes, type Taste } from '@/components/firstStart/tastes'
-import { toast } from '@/lib/toast'
-import { newer } from '@/lib/version'
 import { isDesktop } from '@/platform'
 import { router } from '@/router'
 

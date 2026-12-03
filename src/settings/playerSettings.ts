@@ -4,7 +4,7 @@
  * (which saves it too). A failed save puts the old value back.
  */
 import { reactive } from 'vue'
-import { resetTo } from '@/components/settings/settingMenu'
+import { resetTo } from '@kael/kit'
 import { library, type PlayerSettings } from '@/library'
 import { applyPlayerSettings } from '@/library/playback'
 import { PLAYER_DEFAULTS } from './defaults'

@@ -3,8 +3,7 @@
  * The settings that come down to taste (tastes.ts): each a heading and a card per choice, saved as picked (the
  * first-start guide's Make it yours; New in Melue's new ones). `pretend`: as a new device, nothing saved but the look.
  */
-import { DropValue, Reveal, SettingsCard, SettingsRow } from '@/components/settings'
-import { THEME_TIME_OPTIONS, themeTimes } from '@kael/kit'
+import { DropValue, Reveal, SettingsCard, SettingsRow, THEME_TIME_OPTIONS, themeTimes } from '@kael/kit'
 import { isMobile } from '@/platform'
 import MobileLimits from '@/settings/MobileLimits.vue'
 import { CHOICE, picked } from './choice'

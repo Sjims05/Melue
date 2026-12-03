@@ -4,8 +4,8 @@
  * see Settings", or "Streamed" for a share played straight from). A quick sync is held on screen a moment, like on the status card (shownSync.ts). It opens Settings,
  * where the status card has the details and Sync now.
  */
+import { StatusDot } from '@kael/kit'
 import { computed } from 'vue'
-import { StatusDot } from '@/components/settings'
 import { sync } from '@/library/sync'
 import { ago } from '@/settings/format'
 import { useShownSync } from '@/settings/shownSync'

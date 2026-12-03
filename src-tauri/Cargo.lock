@@ -2983,8 +2983,8 @@ dependencies = [
 
 [[package]]
 name = "kael-kit"
-version = "0.4.3"
-source = "git+https://github.com/Sjims05/kael-kit#d2d300ed0fa9b37605cb9863ce8f71fddb4a12cd"
+version = "0.4.4"
+source = "git+https://github.com/Sjims05/kael-kit#bcc62957bb3d31b96d4cebecdfbae119e9fdfbc4"
 dependencies = [
  "aho-corasick",
  "futures-executor",
@@ -3281,7 +3281,7 @@ dependencies = [
 
 [[package]]
 name = "melue"
-version = "1.1.4"
+version = "1.1.5"
 dependencies = [
  "aes-gcm 0.10.3",
  "aho-corasick",

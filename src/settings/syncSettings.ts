@@ -3,7 +3,7 @@
  * mobile data): read once, and saved as they change (a failed save puts the old value back).
  */
 import { reactive } from 'vue'
-import { resetTo } from '@/components/settings/settingMenu'
+import { resetTo } from '@kael/kit'
 import { syncing, type SyncSettings } from '@/library/sync'
 import { SYNC_DEFAULTS } from './defaults'
 

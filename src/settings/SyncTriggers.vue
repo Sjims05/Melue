@@ -3,10 +3,8 @@
  * When Melue syncs by itself: at start, when the share's music changes, coming back after a while, and every so
  * often (the design's rows, texts and order). The tip shows only without a share.
  */
-import { Switch } from '@/components/ui/switch'
-import { Chips, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
+import { Chips, onPageLoad, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Switch } from '@kael/kit'
 import { sync } from '@/library/sync'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { loadSyncSettings, resetSync, saveSyncSettings, syncSettings } from './syncSettings'
 
 const emit = defineEmits<{ setUp: [] }>()

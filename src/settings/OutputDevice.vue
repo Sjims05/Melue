@@ -7,12 +7,10 @@
  * The player saves the choice. It only lists the devices that are there, so this remembers the chosen one's name (for
  * when it's unplugged). Devices come and go without an event: the list is read again every few seconds while shown.
  */
+import { everyWhileShown, onPageLoad, RadioMark, resetTo, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@kael/kit'
 import { Unplug } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { RadioMark, resetTo, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { player, type OutputDevices } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
-import { everyWhileShown } from '@/lib/whileShown'
 
 const NAMES = 'melue-output-names'
 

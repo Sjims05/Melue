@@ -5,20 +5,15 @@
  * sign-out) is every device's: it goes through the share, encrypted (src-tauri connections.rs). Discord: "Listening
  * to Melue" in your Discord status (computers; library/discord.ts), and this week's listening on hover.
  */
+import { Button, closeToast, everyWhileShown, onPageLoad, Reveal, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
 import { KeyRound } from '@lucide/vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { settingsArrived } from './sharedSettings'
-import { Switch } from '@/components/ui/switch'
 import { discord, type DiscordSettings } from '@/library/discord'
 import { isDesktop } from '@/platform'
-import { Button } from '@/components/ui/button'
-import { Reveal, SettingsCard, SettingsHeading, SettingsRow, SettingsTip } from '@/components/settings'
-import { onPageLoad } from '@/components/page/pageLoading'
-import { everyWhileShown } from '@/lib/whileShown'
-import { closeToast, toast } from '@/lib/toast'
 
 const account = ref<string | null>(null)
 /** Signing in: the code to enter on GitHub, and where. */

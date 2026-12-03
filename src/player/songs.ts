@@ -3,6 +3,7 @@
  * (Play next, Add to queue, like, Go to album / artist, Show in folder), the same in every list. And what a whole
  * list's buttons and card menu do (an album's Play and Shuffle; Play next, Add to queue, Go to artist).
  */
+import { ask, count, toast } from '@kael/kit'
 import { CloudUpload, ListEnd, ListStart, MonitorSpeaker } from '@lucide/vue'
 import { audioDir, join } from '@tauri-apps/api/path'
 import { save } from '@tauri-apps/plugin-dialog'
@@ -12,12 +13,9 @@ import { coverUrl, library, type QueueItem, type Source, type Track } from '@/li
 import { onNetwork, onlyHere } from '@/library/onlyHere'
 import { playSource } from '@/library/playback'
 import { describeSyncFailure, moving } from '@/library/sync'
-import { ask } from '@/lib/confirm'
-import { count } from '@/lib/format'
 import { whereOriginalsGo } from '@/settings/format'
 import { listPlay } from '@/lib/listPlay'
 import { pointOut } from '@/lib/spotlight'
-import { toast } from '@/lib/toast'
 import { libraryState } from '@/settings/libraryState'
 import { remote } from '@/library/remote'
 import { playingOn } from './playingOn'

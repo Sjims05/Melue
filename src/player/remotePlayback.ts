@@ -5,10 +5,9 @@
  * comes in as it changes. While connected, Continue (synced playback) rests on both devices. A connection lost (a
  * network change) is tried again for a minute: "Reconnecting to …" meanwhile.
  */
+import { openMenu, toast } from '@kael/kit'
 import { Monitor, MonitorSpeaker, Smartphone, Unplug } from '@lucide/vue'
 import { remote, type Device } from '@/library/remote'
-import { openMenu } from '@/lib/menuDrawer'
-import { toast } from '@/lib/toast'
 import { router } from '@/router'
 import { syncNowPlaying } from './nowPlaying'
 import { playingOn } from './playingOn'

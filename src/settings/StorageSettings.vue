@@ -3,11 +3,9 @@
  * Storage (this device's): how much space covers take, and Clean up, which removes covers no song uses any more.
  * Covers are made when songs are scanned, so they aren't cleared all at once: they wouldn't come back by themselves.
  */
+import { Button, onPageLoad, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@kael/kit'
 import { ref } from 'vue'
-import { Button } from '@/components/ui/button'
-import { SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library } from '@/library'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { size } from './format'
 
 const bytes = ref<number | null>(null)

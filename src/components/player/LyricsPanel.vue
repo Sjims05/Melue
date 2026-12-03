@@ -11,13 +11,10 @@
 import { LoaderCircle, Maximize2, Minus, Plus, Pointer, Timer, X } from '@lucide/vue'
 import { computed, nextTick, onActivated, ref, watch } from 'vue'
 import { lyricColors, parseOklch, type LyricColors } from '@/lib/coverColors'
-import { isDark } from '@kael/kit'
+import { isDark, Reveal, toast, usePhone } from '@kael/kit'
 import { clearTaps, lyrics, nudgeTap, removeTap, setLyricsOffset, tapLine, timedLines, tryOtherVersion, useLyricsClock } from '@/player/lyrics'
-import { toast } from '@/lib/toast'
-import { Reveal } from '@/components/settings'
 import { NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '@/components/player/icons'
 import { current, next, nowPlaying, previous, seek, togglePlay } from '@/player/nowPlaying'
-import { usePhone } from '@/lib/phone'
 
 /** `controls`: previous, play / pause and next under it (full size on a phone, where nothing else shows them). */
 const props = defineProps<{ big?: boolean; controls?: boolean }>()

@@ -4,10 +4,10 @@
  * line about it, live on its stage, and where to find it), then the new questions (the guide's cards, saved as picked).
  * All changes opens the changelog over it.
  */
+import { Button } from '@kael/kit'
 import { ArrowLeft, Check } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import TasteCards from '@/components/firstStart/TasteCards.vue'
-import { Button } from '@/components/ui/button'
 import { isDesktop } from '@/platform'
 import Changelog from '@/settings/WhatsNew.vue'
 import WindowButtons from '@/shells/desktop/WindowButtons.vue'

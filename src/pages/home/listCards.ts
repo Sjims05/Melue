@@ -2,10 +2,10 @@
  * Lists to play as cards (Home's Recently played): an album, a playlist, an artist, a folder or a Made for you list,
  * from its source ('album:3'), with its picture, words and page. Lists that are gone are left out.
  */
+import { count } from '@kael/kit'
 import { User } from '@lucide/vue'
 import { AUTO_COVERS, type CoverColors } from '@/components/covers'
 import { coverUrl, library, type AutoPlaylist, type MusicFolder, type Source } from '@/library'
-import { count } from '@/lib/format'
 import { autoCard, autoPage, playlistCover, playlistLine } from '../playlists/playlists'
 import type { Component } from 'vue'
 

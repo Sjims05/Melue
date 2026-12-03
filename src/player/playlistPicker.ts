@@ -3,11 +3,11 @@
  * the ones that have the song, adding it to one, or a new playlist with it (opened, its name ready to type). Adding
  * says how it went: a note with Undo (tapped: the playlist, the song pointed out), or why it couldn't.
  */
+import { toast } from '@kael/kit'
 import type { PlaylistPicker } from '@/components/songs'
 import { ListPlus } from '@lucide/vue'
 import { library } from '@/library'
 import { pointOut } from '@/lib/spotlight'
-import { toast } from '@/lib/toast'
 import { router } from '@/router'
 
 export const playlistPicker: PlaylistPicker = {

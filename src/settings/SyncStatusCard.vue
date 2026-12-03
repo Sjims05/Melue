@@ -6,14 +6,10 @@
  *
  * Reads Melue's live sync status (library/sync.ts) and the share's info.
  */
+import { Button, Chevron, count, EditRow, onPageLoad, Reveal, SettingsCard, SettingsRow, StatusDot, usePhone } from '@kael/kit'
 import { computed, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Chevron, EditRow, Reveal, SettingsCard, SettingsRow, StatusDot } from '@/components/settings'
 import { describeSetupError, describeSyncFailure, share, sync, syncing, type ShareInfo, type SyncFailure } from '@/library/sync'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { ago, at, didWords, lastPart, middle, shareName, size, TRIGGER, when } from './format'
-import { count } from '@/lib/format'
-import { usePhone } from '@/lib/phone'
 import { useShownSync } from './shownSync'
 
 // On a phone the share shows by its last folder (the details have all of it).

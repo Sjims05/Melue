@@ -5,13 +5,12 @@
  * (Display settings); then Recently played (the lists you played, newest first: one row, See all for the rest) and
  * Recent songs (the last ones you played).
  */
+import { Button, EmptyState, PageHeader } from '@kael/kit'
 import { CircleAlert, History, Music } from '@lucide/vue'
 import { computed, onActivated, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Cover, CoverCard, coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, PageHeader } from '@/components/page'
 import { SongList, type Song } from '@/components/songs'
-import { Button } from '@/components/ui/button'
 import { coverUrl, library, type Track } from '@/library'
 import { RECENT_LISTS } from '@/library/playback'
 import { minutesAndSeconds, playbackSync, sync, type PlaybackFile } from '@/library/sync'

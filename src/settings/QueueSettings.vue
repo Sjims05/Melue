@@ -8,12 +8,10 @@
  * The queue following its list is Melue's (library/follow.rs: QueueFollow); the end of the queue is the player's
  * (playerSettings.ts).
  */
+import { Chevron, DropValue, onPageLoad, resetTo, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Switch } from '@kael/kit'
 import { computed, ref, watch } from 'vue'
 import { settingsArrived } from './sharedSettings'
-import { Switch } from '@/components/ui/switch'
-import { Chevron, DropValue, resetTo, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library, type QueueFollow } from '@/library'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { QUEUE_FOLLOW_DEFAULTS } from './defaults'
 import { loadPlayerSettings, playerSettings, resetPlayer, savePlayerSettings } from './playerSettings'
 import { followSummary } from './queueFollow'

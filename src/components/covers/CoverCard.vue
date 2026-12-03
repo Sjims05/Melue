@@ -12,15 +12,13 @@
  * (shown under the pointer, or while it's the song playing) plays it (`play`), a double-click adds it to the queue
  * (`queue`); a click alone does nothing. It's not one button then (the play button is in it): Enter plays it.
  */
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, openMenu, useLongPress, usePhone } from '@kael/kit'
 import { nextTick, ref, watch, type Component } from 'vue'
 import { PauseIcon, PlayIcon } from '@/components/player/icons'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import Cover from './Cover.vue'
 import type { MenuItem } from './coverMenu'
 import type { CoverColors } from './coverRecipe'
-import { usePhone } from '@/lib/phone'
-import { useLongPress } from '@/lib/longPress'
-import { openMenu } from '@/lib/menuDrawer'
+import { coverLead } from './coverLead'
 
 const props = defineProps<{
   title: string
@@ -66,7 +64,7 @@ const phone = usePhone()
 const press = useLongPress(() => {
   if (props.menu?.length && !props.editing) {
     const { image, colors, icon, collage, placeholder } = props
-    openMenu({ title: props.title, subtitle: props.subtitle, cover: { image, colors, icon, collage, placeholder }, items: props.menu, pick: (a) => emit('action', a) })
+    openMenu({ title: props.title, subtitle: props.subtitle, lead: coverLead({ image, colors, icon, collage, placeholder }), items: props.menu, pick: (a) => emit('action', a) })
   }
 })
 

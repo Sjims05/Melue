@@ -7,13 +7,10 @@
  */
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
 import { computed, ref } from 'vue'
-import { Switch } from '@/components/ui/switch'
-import { DropValue, resetTo, Reveal, Segmented, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library } from '@/library'
 import { APPEARANCE_DEFAULTS, appearance } from '@/lib/appearance'
-import { THEME_TIME_OPTIONS as TIMES, THEME_TIMES_DEFAULT, themeMode, themeTimes, type ThemeMode } from '@kael/kit'
+import { DropValue, onPageLoad, resetTo, Reveal, Segmented, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip, Switch, THEME_TIME_OPTIONS as TIMES, THEME_TIMES_DEFAULT, themeMode, type ThemeMode, themeTimes } from '@kael/kit'
 import { isDesktop, isMobile } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 
 const THEMES = [['system', 'System'], ['dark', 'Dark'], ['light', 'Light'], ['adaptive', 'Adaptive']] as const
 const themeLine = (mode: ThemeMode) =>

@@ -5,11 +5,9 @@
  * for it from then on, kept when the playlist updates and on your other devices (src-tauri playlists.rs
  * choose_playlist_song). Emits once it's chosen.
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field } from '@kael/kit'
 import { refDebounced } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Field } from '@/components/settings'
 import { library, type Track } from '@/library'
 
 const props = defineProps<{ playlist: number; entry: number | null; title: string; artist: string }>()

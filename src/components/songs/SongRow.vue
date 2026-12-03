@@ -11,22 +11,18 @@
  * the one under the pointer, and the one whose menu is open. Play and the heart show on a highlighted row; a liked
  * song keeps its filled heart.
  */
+import { Button, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, openMenu, useLongPress, usePhone } from '@kael/kit'
 import { Ellipsis, GripVertical, Music, X } from '@lucide/vue'
 import LikeHeart from '@/components/player/LikeHeart.vue'
-import { usePhone } from '@/lib/phone'
 import { PauseIcon, PlayIcon } from '@/components/player/icons'
 import { computed, ref } from 'vue'
 import { NOT_HERE, NotHereIcon, ThisDeviceIcon } from './deviceIcons'
 import { useBadgeFits } from './badgeFit'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import AddToPlaylist from './AddToPlaylist.vue'
 import { artistParts } from './artistParts'
-import { Button } from '@/components/ui/button'
 import PlayingBars from './PlayingBars.vue'
 import { songMenu, unavailableSongMenu, type Song, type SongAction, type SongMenuItem, type SongMenuPlace } from './songMenu'
-import { useLongPress } from '@/lib/longPress'
-import { openMenu } from '@/lib/menuDrawer'
+import { coverLead } from '@/components/covers'
 
 // The menu wraps the row, so what's set on the row (a class) goes on the row itself.
 defineOptions({ inheritAttrs: false })
@@ -103,7 +99,7 @@ const length = computed(() => {
 
 // A phone: its menu as a drawer (⋯, or a long press on the row; not on the drag handle, which drags).
 function openRowMenu() {
-  openMenu({ title: props.song.title, subtitle: props.song.artist, cover: { image: props.song.cover }, items: items.value, pick: (a) => pick(a as SongAction), song: props.song })
+  openMenu({ title: props.song.title, subtitle: props.song.artist, lead: coverLead({ image: props.song.cover }), items: items.value, pick: (a) => pick(a as SongAction), extra: { song: props.song } })
 }
 const press = useLongPress((e) => !(e.target as HTMLElement).closest('.song-handle') && (!props.unavailable || findable.value) && openRowMenu())
 
@@ -170,7 +166,7 @@ const { badgeWide, noteWide } = useBadgeFits(line, () => [props.song.title, prop
       >
         <!-- A song shown ahead (later) keeps the handle's space, but can't be moved. -->
         <span v-if="handle && song.later" class="invisible -mx-1 size-6 flex-none" />
-        <span v-else-if="handle" class="song-handle -mx-1 grid size-6 flex-none cursor-grab touch-none place-items-center active:cursor-grabbing" aria-label="Drag to move">
+        <span v-else-if="handle" data-drag-handle class="song-handle -mx-1 grid size-6 flex-none cursor-grab touch-none place-items-center active:cursor-grabbing" aria-label="Drag to move">
           <GripVertical class="size-4" />
         </span>
         <span v-if="number !== undefined" class="flex-none text-center text-[13px] whitespace-nowrap tabular-nums" :class="[MUTED, wideNumber ? 'w-14' : 'w-6']" :title="numberTitle">

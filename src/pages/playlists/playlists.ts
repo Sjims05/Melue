@@ -2,11 +2,11 @@
  * Playlists as the app shows them (their cards and pages): the cover, the grey line, the corner badge, where they
  * live (for their menu), and the auto playlists' covers, words and pages.
  */
+import { count, totalLength } from '@kael/kit'
 import { AudioLines, CircleAlert, Cloud, Link, Lock, Unlink } from '@lucide/vue'
 import type { Component } from 'vue'
 import { AUTO_COVERS, type CoverKind } from '@/components/covers'
 import { coverUrl, library, type AutoPlaylist, type Playlist } from '@/library'
-import { count, totalLength } from '@/lib/format'
 
 /**
  * Its picture: its own cover, or a Spotify one's picture from Spotify (unless its songs' are chosen), or else its

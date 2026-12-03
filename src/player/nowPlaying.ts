@@ -9,6 +9,7 @@
  * songs this device has get their details from the library here), and the controls go to it. Changing Up next itself
  * (moving, taking out, adding) is done on that device for now.
  */
+import { toast } from '@kael/kit'
 import { CircleAlert, MonitorSpeaker } from '@lucide/vue'
 import { computed, markRaw, reactive, shallowRef, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
@@ -17,7 +18,6 @@ import { listen } from '@tauri-apps/api/event'
 import { coverUrl, library, type Track } from '@/library'
 import { onlyHere } from '@/library/onlyHere'
 import { setLiked } from '@/library/playback'
-import { toast } from '@/lib/toast'
 import { playbackSync, type StandIn } from '@/library/sync'
 import { player, type PlayerQueue, type PlayerState, type PlayerTrack, type RepeatMode } from '@/platform'
 import { remote, type RemoteCommand, type RemoteState } from '@/library/remote'

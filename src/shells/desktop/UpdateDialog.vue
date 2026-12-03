@@ -3,10 +3,9 @@
  * An update was found (lib/updates.ts): Melue asks. Update installs it (and starts Melue again); Not now leaves it
  * offered in About; Don't ask again switches the asking off ("Ask when an update is found", in About).
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { Sparkles } from '@lucide/vue'
 import { computed } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { installUpdate, notNow, setAskForUpdates, updates } from '@/lib/updates'
 
 const open = computed({ get: () => updates.asking, set: (v) => !v && notNow() })

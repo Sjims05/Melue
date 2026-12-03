@@ -4,9 +4,9 @@
  * on, this one first, the one playing ticked (player/remotePlayback.ts). The trigger is the slot. On a phone the same
  * list is a drawer (openDevicesDrawer).
  */
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@kael/kit'
 import { Check, LoaderCircle, Monitor, Smartphone, Unplug } from '@lucide/vue'
 import { ref } from 'vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { Device } from '@/library/remote'
 import { deviceNote, devicesToOffer, disconnect, disconnectPlayedFrom, playOn, playingOn } from '@/player/remotePlayback'
 

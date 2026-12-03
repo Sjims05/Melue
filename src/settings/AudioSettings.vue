@@ -5,11 +5,9 @@
  * the player ready after a pause (phones), and, on a phone that can play some formats on its audio chip only with gaps
  * between songs, whether those are played there too (offloadSupport.ts). The player's settings (playerSettings.ts).
  */
-import { Switch } from '@/components/ui/switch'
-import { DropValue, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow } from '@/components/settings'
+import { DropValue, onPageLoad, Reveal, Segmented, SettingsCard, SettingsLabel, SettingsRow, Switch } from '@kael/kit'
 import type { PlayerSettings } from '@/library'
 import { isMobile } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { loadPlayerSettings, playerSettings, resetPlayer, savePlayerSettings } from './playerSettings'
 import { lyricsOnline, resetLyricsOnline, setLyricsOnline } from './lyricsSetting'
 import { loadOffloadSupport, offloadChoice } from './offloadSupport'

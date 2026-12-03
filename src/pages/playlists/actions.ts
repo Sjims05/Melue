@@ -6,12 +6,12 @@
  * CSV's steps, `spotifyUpdate`), copy a Spotify playlist's songs you don't have ("Artist – Title"
  * lines, or their links on Spotify: pasted into a playlist in Spotify on a computer, they add them), and the About items (`asking`, shown by PlaylistDialogs).
  */
+import { toast } from '@kael/kit'
 import { ClipboardList, Link2, RefreshCw } from '@lucide/vue'
 import { ref } from 'vue'
 import type { CoverAction } from '@/components/covers'
 import { library, type Playlist } from '@/library'
 import { librarySync } from '@/library/sync'
-import { toast } from '@/lib/toast'
 import { exportList, listAction } from '@/player/songs'
 import { readSpotify } from './playlists'
 

@@ -4,15 +4,14 @@
  * right-click menu plays all their songs, shuffles them, plays them next or adds them to the queue. It follows the
  * library.
  */
+import { Button, count, EmptyState } from '@kael/kit'
 import { CircleAlert, User } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, LinkRow } from '@/components/page'
+import { LinkRow } from '@/components/page'
 import { library, type Artist, type ArtistSort } from '@/library'
-import { count } from '@/lib/format'
 import { listAction } from '@/player/songs'
 import { useRouter } from 'vue-router'
-import { Button } from '@/components/ui/button'
 import { changesTheLibrary, onLibraryChange } from '@/library/changes'
 
 const props = defineProps<{ sort: ArtistSort }>()

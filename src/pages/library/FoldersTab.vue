@@ -4,17 +4,15 @@
  * songs). A row opens the folder; its right-click menu plays it, shuffles it, plays it next or adds it to the queue. A
  * switched-off folder says so (its songs are hidden until it's on again, in Settings). It follows the library.
  */
+import { Button, count, EmptyState, SettingsBadge } from '@kael/kit'
 import { CircleAlert, Cloud, Folder } from '@lucide/vue'
 import { ref } from 'vue'
 import { coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, LinkRow } from '@/components/page'
-import { SettingsBadge } from '@/components/settings'
+import { LinkRow } from '@/components/page'
 import { library, type MusicFolder } from '@/library'
-import { count } from '@/lib/format'
 import { listAction } from '@/player/songs'
 import { folderIcon, folderPlace } from './folders'
 import { useRouter } from 'vue-router'
-import { Button } from '@/components/ui/button'
 import { changesTheLibrary, onLibraryChange } from '@/library/changes'
 
 const folders = ref<MusicFolder[] | null>(null)

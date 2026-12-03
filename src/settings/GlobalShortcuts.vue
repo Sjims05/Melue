@@ -4,11 +4,9 @@
  * any app, also with Melue in the tray. This computer's own; on by default (Ctrl+Alt with the arrows and Space). Keys
  * another app has: said under the card, the rest still work. A shortcut's row: right-click resets its keys.
  */
+import { onPageLoad, Reveal, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, Switch } from '@kael/kit'
 import { invoke } from '@tauri-apps/api/core'
 import { ref } from 'vue'
-import { Switch } from '@/components/ui/switch'
-import { Reveal, SettingsCard, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
-import { onPageLoad } from '@/components/page/pageLoading'
 import ShortcutKeys from './ShortcutKeys.vue'
 
 type Shortcuts = { on: boolean; keys: Record<string, string> }

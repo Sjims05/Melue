@@ -7,14 +7,14 @@
  * Settings whose names have it anywhere (accents and case ignored); an artist's songs and albums come with them. Each
  * group shows its first few, See all the rest. A setting's link pasted here, Enter: Settings, at that setting.
  */
+import { count, EmptyState, PageHeader } from '@kael/kit'
 import { Search, SearchX, X } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CoverCard, coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, LinkRow, PageHeader } from '@/components/page'
+import { LinkRow } from '@/components/page'
 import { SongList, songMenu, type Song, type SongAction } from '@/components/songs'
 import { coverUrl, library, type Track } from '@/library'
-import { count } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { listAction, playSong, songAction, trackSong } from '@/player/songs'

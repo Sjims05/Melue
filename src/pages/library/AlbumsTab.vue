@@ -4,14 +4,13 @@
  * its right-click menu plays it, shuffles it, plays it next, adds it to the queue, or goes to its artist. It follows
  * the library.
  */
+import { Button, EmptyState } from '@kael/kit'
 import { CircleAlert, Disc3 } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { CoverCard, coverMenu, type CoverAction } from '@/components/covers'
 import { coverUrl, library, type Album, type AlbumSort } from '@/library'
 import { listAction } from '@/player/songs'
 import { useRouter } from 'vue-router'
-import { EmptyState } from '@/components/page'
-import { Button } from '@/components/ui/button'
 import { changesTheLibrary, onLibraryChange } from '@/library/changes'
 
 const props = defineProps<{ sort: AlbumSort }>()

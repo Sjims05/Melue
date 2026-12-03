@@ -4,11 +4,10 @@
  * you, or by Melue for you). The tab is kept in the address (?tab=albums), so going back returns to it. Songs, Albums
  * and Artists each have a sort menu at the tabs' right; each remembers its order.
  */
+import { PageHeader, Segmented } from '@kael/kit'
 import { useLocalStorage } from '@vueuse/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PageHeader } from '@/components/page'
-import { Segmented } from '@/components/settings'
 import { library, type AlbumSort, type ArtistSort, type LibraryStatus, type TrackSort } from '@/library'
 import { changesTheLibrary, onLibraryChange } from '@/library/changes'
 import AlbumsTab from './library/AlbumsTab.vue'

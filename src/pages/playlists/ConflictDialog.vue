@@ -3,8 +3,7 @@
  * A synced playlist that changed on two devices in ways that don't merge: what happened, and the choices (this
  * device's version, the other's, or both; or, when one deleted it, keep it or delete it).
  */
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { librarySync, type ConflictChoice, type PlaylistConflict } from '@/library/sync'
 
 const props = defineProps<{ conflict: PlaylistConflict }>()

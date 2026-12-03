@@ -5,6 +5,7 @@
  * next: Queue settings), a double-click adds it to Up next; Play and Shuffle above play them all. It follows the
  * library: a scan or a folder change shows at once.
  */
+import { Button, EmptyState } from '@kael/kit'
 import { CircleAlert, Music } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { letterOf, VirtualSongList, type Song } from '@/components/songs'
@@ -13,8 +14,6 @@ import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { playSong, songAction, trackSong } from '@/player/songs'
 import { useRouter } from 'vue-router'
-import { EmptyState } from '@/components/page'
-import { Button } from '@/components/ui/button'
 import { changesTheLibrary, onLibraryChange } from '@/library/changes'
 
 const props = defineProps<{ sort: TrackSort }>()

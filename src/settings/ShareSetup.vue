@@ -5,31 +5,13 @@
  * An error shows under the field to fix. Set up: the share (its name shortened in the middle, like the status card;
  * the row opens the full path and the synced folder), with Change password and Remove share in its ⋯ menu.
  */
+import { Button, Chevron, ConfirmDialog, count, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EditRow, Field, IconTile, onPageLoad, Reveal, Segmented, SettingsBadge, SettingsCard, SettingsLabel, SettingsRow, SettingsTip, usePhone } from '@kael/kit'
 import { ChevronRight, Cloud, Ellipsis, Folder, Monitor } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { count } from '@/lib/format'
-import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import {
-  Chevron,
-  ConfirmDialog,
-  EditRow,
-  Field,
-  IconTile,
-  Reveal,
-  Segmented,
-  SettingsBadge,
-  SettingsCard,
-  SettingsLabel,
-  SettingsRow,
-  SettingsTip,
-} from '@/components/settings'
 import { describeSetupError, share, sync, syncing, type PasswordStore, type SetupError, type ShareInfo, type SyncFolderChoice } from '@/library/sync'
 import { isAndroid, isDesktop, storage } from '@/platform'
-import { onPageLoad } from '@/components/page/pageLoading'
 import { lastPart, middle, readablePath, shareName } from './format'
-import { usePhone } from '@/lib/phone'
 import { refreshLibrary } from './libraryState'
 
 // On a phone the share shows by its last folder (the details have all of it).

@@ -4,16 +4,14 @@
  * at the right (all their songs: their albums oldest first, then the rest); then their Albums (cards, oldest first),
  * their Songs, and the songs they're Featured on. It follows the library.
  */
+import { Button, count, EmptyState, PageHeader } from '@kael/kit'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { Shuffle, User } from '@lucide/vue'
 import { CoverCard, coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, PageHeader } from '@/components/page'
 import { PlayIcon } from '@/components/player/icons'
 import { SongList, type Song } from '@/components/songs'
-import { Button } from '@/components/ui/button'
 import { coverUrl, library, type ArtistPage, type Source } from '@/library'
-import { count } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { listAction, playList, playSong, songAction, trackSong } from '@/player/songs'

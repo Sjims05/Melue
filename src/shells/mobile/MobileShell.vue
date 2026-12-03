@@ -13,20 +13,17 @@ import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { PLAYLIST_PICKER } from '@/components/songs'
 import { followOnlyHere } from '@/library/onlyHere'
 import { followSharedSettings } from '@/settings/sharedSettings'
-import { PHONE } from '@/lib/phone'
-import { isDark } from '@kael/kit'
+import { ConfirmHost, isDark, PHONE, usePullToClose } from '@kael/kit'
 import { invoke } from '@tauri-apps/api/core'
 import NowPlayingPage from '@/pages/NowPlayingPage.vue'
 import { startNowPlaying } from '@/player/nowPlaying'
 import { playlistPicker } from '@/player/playlistPicker'
 import { backLabel, goBack } from '@/router'
-import ConfirmHost from '../ConfirmHost.vue'
-import Toasts from '../Toasts.vue'
+import AppToasts from '../AppToasts.vue'
 import { usePages } from '../usePages'
 import BottomBar from './BottomBar.vue'
 import MiniPlayer from './MiniPlayer.vue'
 import MobileTopBar from './MobileTopBar.vue'
-import { usePullToClose } from './pullToClose'
 import { READY, usePullToRefresh } from './pullToRefresh'
 import MenuDrawer from './MenuDrawer.vue'
 import ReportDialog from '@/components/report/ReportDialog.vue'
@@ -55,7 +52,7 @@ const nowPlayingOpen = computed(() => isNowPlaying(route))
 const tab = computed(() => (route.name === 'search' ? '/search' : (main.value?.path ?? '/')))
 const toTop = () => scroller.value?.scrollTo({ top: 0, behavior: 'smooth' })
 
-// Pulling away to close, from anywhere on the screen (pullToClose.ts): Now playing down, a page on top to the right.
+// Pulling away to close, from anywhere on the screen (the kit's usePullToClose): Now playing down, a page on top to the right.
 const sheet = ref<HTMLElement | null>(null)
 const nowPlayingPull = usePullToClose(sheet, 'down', goBack)
 const layer = ref<HTMLElement | null>(null)
@@ -112,7 +109,7 @@ const refresh = usePullToRefresh(scroller)
         </Transition>
       </RouterView>
       <!-- Notes like "Added to the queue", above the mini player (Now playing shows its own). -->
-      <Toasts v-if="!nowPlayingOpen" />
+      <AppToasts v-if="!nowPlayingOpen" />
     </div>
     <MiniPlayer />
     <BottomBar :current="tab" @top="toTop" />
@@ -140,7 +137,7 @@ const refresh = usePullToRefresh(scroller)
         </div>
         <!-- Its notes ("Added to …"): at its bottom, above the phone's own bar (the sheet covers the others). -->
         <div class="pointer-events-none absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-0">
-          <Toasts />
+          <AppToasts />
         </div>
       </div>
     </Transition>

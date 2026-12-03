@@ -1,17 +1,16 @@
 /**
- * The settings page's right-click extras (components/settings/settingMenu.ts): the defaults and help texts from the
+ * The settings page's right-click extras (the kit's SETTING_MENU): the defaults and help texts from the
  * registry, Reset to default (with Undo, shared like any change), copying a setting's link
  * (melue://settings/sync.atStart), and "This device only".
  *
  * This device only: kept in Melue's settings on this device (the list of ids). Settings don't sync across devices
  * yet; when they do, these stay this device's own.
  */
+import { type SettingMenu, toast } from '@kael/kit'
 import { RotateCcw } from '@lucide/vue'
 import { reactive } from 'vue'
-import type { SettingMenu } from '@/components/settings'
 import { library } from '@/library'
 import { SETTINGS } from './registry'
-import { toast } from '@/lib/toast'
 import { DEVICE_ONLY, readSetting, rejoinShared, settingsTouched, writeSetting } from './sharedSettings'
 
 export const LINK = 'melue://settings/'

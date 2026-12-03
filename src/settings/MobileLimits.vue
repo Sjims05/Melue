@@ -4,8 +4,8 @@
  * to ask before a sync. Rows in the card it's put in (MobileData.vue; the first-start guide). `pretend`: as on a new
  * device (Melue Dev's guide): the choices are kept here only, nothing saved.
  */
+import { DropValue, resetTo, Reveal, Segmented, SettingsRow } from '@kael/kit'
 import { computed, reactive } from 'vue'
-import { DropValue, resetTo, Reveal, Segmented, SettingsRow } from '@/components/settings'
 import type { SyncSettings } from '@/library/sync'
 import { SYNC_DEFAULTS } from './defaults'
 import { ordinal } from './format'

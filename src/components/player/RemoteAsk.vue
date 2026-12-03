@@ -3,10 +3,9 @@
  * "Ask first" (Let other devices play here): another of your devices wants to play here; Allow, or Not now. With no
  * answer it goes by itself when the other device stops waiting.
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { MonitorSpeaker } from '@lucide/vue'
 import { onBeforeUnmount, ref } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { remote } from '@/library/remote'
 
 const asking = ref<{ id: number; from: string } | null>(null)

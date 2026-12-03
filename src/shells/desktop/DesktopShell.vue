@@ -8,10 +8,10 @@
  * (the top bar and the dots too), the main page staying as it was underneath; back slides it out again. Another page
  * opened from it slides in over it the same way. The player bar sits at the bottom, except on Now playing.
  */
+import { ConfirmHost, CopyMenu, TooltipProvider } from '@kael/kit'
 import { onKeyStroke } from '@vueuse/core'
 import { provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { backLabel, goBack } from '@/router'
 import { usePages } from '../usePages'
 import { PLAYLIST_PICKER } from '@/components/songs'
@@ -19,10 +19,8 @@ import { startNowPlaying } from '@/player/nowPlaying'
 import { playlistPicker } from '@/player/playlistPicker'
 import { followOnlyHere } from '@/library/onlyHere'
 import { followSharedSettings } from '@/settings/sharedSettings'
-import ConfirmHost from '../ConfirmHost.vue'
 import DropSongs from '@/settings/DropSongs.vue'
 import UpdateDialog from './UpdateDialog.vue'
-import CopyMenu from './CopyMenu.vue'
 import KeyboardShortcuts from './KeyboardShortcuts.vue'
 import ReportDialog from '@/components/report/ReportDialog.vue'
 import FirstStartGuide from '@/components/firstStart/FirstStartGuide.vue'
@@ -31,7 +29,7 @@ import RemoteAsk from '@/components/player/RemoteAsk.vue'
 import { startHotkeys } from '@/lib/hotkeys'
 import DotsNav from './DotsNav.vue'
 import PlayerBar from './PlayerBar.vue'
-import Toasts from '../Toasts.vue'
+import AppToasts from '../AppToasts.vue'
 import TopBar from './TopBar.vue'
 import { vKeepPlace } from '@/lib/keepPlace'
 
@@ -94,7 +92,7 @@ onKeyStroke('Escape', (e) => {
           </Transition>
         </RouterView>
         <!-- Notes like "Added to the queue", just above the player bar (over any page). -->
-        <Toasts />
+        <AppToasts />
       </div>
       <!-- The player bar, except on Now playing itself (not under a page opened from it): it slides away down. With the
            lyrics full size (?lyrics) it's back: the controls for them. -->
@@ -108,7 +106,7 @@ onKeyStroke('Escape', (e) => {
       <DropSongs />
       <!-- An update found: Melue asks (lib/updates.ts). -->
       <UpdateDialog />
-      <!-- Copy, for selected text or an error tip (lib/copyMenu.ts). -->
+      <!-- Copy, for selected text or an error tip (the kit's startCopyMenu, main.ts). -->
       <CopyMenu />
       <!-- Keyboard shortcuts (lib/hotkeys.ts) and their list (?). -->
       <KeyboardShortcuts />
@@ -118,7 +116,7 @@ onKeyStroke('Escape', (e) => {
       <WhatsNew />
       <!-- Another device asking to play here (Let other devices play here: Ask first). -->
       <RemoteAsk />
-      <!-- Questions asked from anywhere (lib/confirm.ts: a song's Move to sync). -->
+      <!-- Questions asked from anywhere (the kit's ask: a song's Move to sync). -->
       <ConfirmHost />
     </div>
   </TooltipProvider>

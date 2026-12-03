@@ -3,12 +3,10 @@
  * A song's menu on a part of a page that shows it (Now playing's cover and title): a right-click menu on a computer,
  * a long press for the drawer on a phone. Its one element (the slot) is what's pressed.
  */
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { useLongPress } from '@/lib/longPress'
-import { openMenu } from '@/lib/menuDrawer'
-import { usePhone } from '@/lib/phone'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, openMenu, useLongPress, usePhone } from '@kael/kit'
 import AddToPlaylist from './AddToPlaylist.vue'
 import type { Song, SongAction, SongMenuItem } from './songMenu'
+import { coverLead } from '@/components/covers'
 
 const props = defineProps<{ song: Song; items: SongMenuItem[] }>()
 const emit = defineEmits<{ action: [action: SongAction] }>()
@@ -18,10 +16,10 @@ const press = useLongPress(() =>
   openMenu({
     title: props.song.title,
     subtitle: props.song.artist,
-    cover: { image: props.song.cover },
+    lead: coverLead({ image: props.song.cover }),
     items: props.items,
     pick: (a) => emit('action', a as SongAction),
-    song: props.song,
+    extra: { song: props.song },
   }),
 )
 </script>

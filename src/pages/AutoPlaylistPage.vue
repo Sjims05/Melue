@@ -5,22 +5,20 @@
  * "Made for you", its name and line, Play, Shuffle and ⋯ (its card's menu: Hide). The songs scroll like the Songs tab
  * (only what's on screen is drawn). It follows the library and your likes.
  */
+import { Button, count, EmptyState, Segmented, SettingsBadge, totalLength } from '@kael/kit'
 import { ListMusic, Sparkles } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute, type RouteLocationNormalized } from 'vue-router'
 import { coverMenu, type CoverAction } from '@/components/covers'
-import { EmptyState, ListHeader } from '@/components/page'
-import { Segmented, SettingsBadge } from '@/components/settings'
+import { ListHeader } from '@/components/page'
 import { letterOf, VirtualSongList, type Song } from '@/components/songs'
 import { AUTO_PLAYLIST_SIZES, library, type AutoPlaylist, type Source, type Track } from '@/library'
-import { count, totalLength } from '@/lib/format'
 import { isDesktop } from '@/platform/platform'
 import { current, like, nowPlaying, togglePlay } from '@/player/nowPlaying'
 import { exportList, listAction, playList, playSong, songAction, trackSong } from '@/player/songs'
 import { goBack, setPageTitle } from '@/router'
 import { settingsTouched } from '@/settings/sharedSettings'
 import { autoCard } from './playlists/playlists'
-import { Button } from '@/components/ui/button'
 import { onLibraryChange } from '@/library/changes'
 
 const route = useRoute()

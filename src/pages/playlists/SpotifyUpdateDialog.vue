@@ -4,12 +4,11 @@
  * copied and Chosic's exporter opens in the browser (no sign-in); paste it there and download the CSV. On a computer
  * Melue picks the download up from the Downloads folder by itself; on a phone (or any time) choose the file.
  */
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@kael/kit'
 import { open as openFile } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { LoaderCircle } from '@lucide/vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { library, type Playlist } from '@/library'
 import { isDesktop } from '@/platform'
 

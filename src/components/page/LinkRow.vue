@@ -4,14 +4,12 @@
  * the `badges` slot), a grey line under it, and › at the right. Under the pointer, focused or with its menu open it
  * gets the songs' highlight. `menu`: its right-click menu (Play, Shuffle, Play next, Add to queue).
  */
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger, openMenu, useLongPress, usePhone } from '@kael/kit'
+import { coverLead } from '@/components/covers'
 import { ChevronRight, User } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { MenuItem } from '@/components/covers'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { usePhone } from '@/lib/phone'
-import { useLongPress } from '@/lib/longPress'
-import { openMenu } from '@/lib/menuDrawer'
 
 // Its attributes (a role) go on the row itself, not the menu around it.
 defineOptions({ inheritAttrs: false })
@@ -21,7 +19,7 @@ const emit = defineEmits<{ action: [action: string] }>()
 const phone = usePhone()
 const press = useLongPress(() => {
   // An artist (no picture): a person.
-  if (props.menu?.length) openMenu({ title: props.title, subtitle: props.subtitle, cover: { placeholder: props.icon ?? User }, items: props.menu, pick: (a) => emit('action', a) })
+  if (props.menu?.length) openMenu({ title: props.title, subtitle: props.subtitle, lead: coverLead({ placeholder: props.icon ?? User }), items: props.menu, pick: (a) => emit('action', a) })
 })
 </script>
 
