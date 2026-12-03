@@ -98,7 +98,7 @@ function apartFrom(word: Lch, line: Lch, bg: Lch): Lch {
   return w
 }
 
-const css = ({ l, c, h }: Lch) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`
+const css = ({ l, c, h }: Lch) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})` // kael-allow-colour: a colour worked out from a cover
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
 
 // ---- picking

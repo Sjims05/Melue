@@ -7,14 +7,14 @@ import { reactive, watch } from 'vue'
 
 /** The ones tried (2026-10-28), and style.css's now. */
 export const COLOR_PRESETS = [
-  ['now', 'Now', '#f0f0f0', '#ffffff'],
-  ['f3', '#f3f3f3', '#f3f3f3', '#ffffff'],
-  ['old', 'Old', '#ededed', '#ffffff'],
-  ['swapped', 'Swapped', '#ffffff', '#ededed'],
-  ['f5', '#f5f5f5', '#f5f5f5', '#ffffff'],
+  ['now', 'Now', '#f0f0f0', '#ffffff'], // kael-allow-colour: the Dev page’s light-theme colours to try
+  ['f3', '#f3f3f3', '#f3f3f3', '#ffffff'], // kael-allow-colour: the Dev page’s light-theme colours to try
+  ['old', 'Old', '#ededed', '#ffffff'], // kael-allow-colour: the Dev page’s light-theme colours to try
+  ['swapped', 'Swapped', '#ffffff', '#ededed'], // kael-allow-colour: the Dev page’s light-theme colours to try
+  ['f5', '#f5f5f5', '#f5f5f5', '#ffffff'], // kael-allow-colour: the Dev page’s light-theme colours to try
 ] as const
 
-export const devColors = reactive({ page: '#f0f0f0', card: '#ffffff', on: false, borders: false, lines: 'page' as 'page' | 'border' })
+export const devColors = reactive({ page: '#f0f0f0', card: '#ffffff', on: false, borders: false, lines: 'page' as 'page' | 'border' }) // kael-allow-colour: the Dev page’s light-theme colours to try
 
 let style: HTMLStyleElement | null = null
 watch(
@@ -44,5 +44,5 @@ export function applyColorPreset(key: (typeof COLOR_PRESETS)[number][0]) {
 }
 
 export function resetDevColors() {
-  Object.assign(devColors, { page: '#f0f0f0', card: '#ffffff', on: false, borders: false, lines: 'page' })
+  Object.assign(devColors, { page: '#f0f0f0', card: '#ffffff', on: false, borders: false, lines: 'page' }) // kael-allow-colour: the Dev page’s light-theme colours to try
 }

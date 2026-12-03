@@ -1,0 +1,3 @@
+# The kit (kael-kit) is a private GitHub repo: fetched with Git itself, which has the login.
+[net]
+git-fetch-with-cli = true

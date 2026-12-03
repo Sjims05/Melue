@@ -31,6 +31,9 @@ export default defineConfig(() => ({
     tsconfigPaths: true,
   },
 
+  // The kit (@kael/kit) is Vue source, not built: Vite compiles it with Melue's own code.
+  optimizeDeps: { exclude: ["@kael/kit"] },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

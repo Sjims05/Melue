@@ -46,6 +46,6 @@ const BUTTON = 'grid size-10 place-items-center rounded-md text-muted-foreground
       <Copy v-if="maximized" class="size-3.5! -scale-x-100" />
       <Square v-else class="size-3.5!" />
     </button>
-    <button type="button" :class="[BUTTON, 'hover:bg-destructive hover:text-white']" aria-label="Close" @click="getCurrentWindow().close()"><X /></button>
+    <button type="button" :class="[BUTTON, 'hover:bg-destructive hover:text-white']" aria-label="Close" @click="getCurrentWindow().close()"><X /></button><!-- kael-allow-colour: white on red, as Windows’ own close button -->
   </div>
 </template>
