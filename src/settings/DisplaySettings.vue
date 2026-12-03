@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { DropValue, resetTo, Reveal, Segmented, SettingsCard, SettingsHeading, SettingsLabel, SettingsRow, SettingsTip } from '@/components/settings'
 import { library } from '@/library'
 import { APPEARANCE_DEFAULTS, appearance } from '@/lib/appearance'
-import { THEME_TIME_OPTIONS as TIMES, THEME_TIMES_DEFAULT, themeMode, themeTimes, type ThemeMode } from '@/lib/theme'
+import { THEME_TIME_OPTIONS as TIMES, THEME_TIMES_DEFAULT, themeMode, themeTimes, type ThemeMode } from '@kael/kit'
 import { isDesktop, isMobile } from '@/platform'
 import { onPageLoad } from '@/components/page/pageLoading'
 

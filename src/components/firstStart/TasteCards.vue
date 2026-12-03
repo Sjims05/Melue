@@ -4,7 +4,7 @@
  * first-start guide's Make it yours; New in Melue's new ones). `pretend`: as a new device, nothing saved but the look.
  */
 import { DropValue, Reveal, SettingsCard, SettingsRow } from '@/components/settings'
-import { THEME_TIME_OPTIONS, themeTimes } from '@/lib/theme'
+import { THEME_TIME_OPTIONS, themeTimes } from '@kael/kit'
 import { isMobile } from '@/platform'
 import MobileLimits from '@/settings/MobileLimits.vue'
 import { CHOICE, picked } from './choice'

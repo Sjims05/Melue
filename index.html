@@ -5,14 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Melue</title>
-    <!-- The first frame already in Melue's colours (not white while the app loads): light or dark as lib/theme.ts
+    <!-- The first frame already in Melue's colours (not white while the app loads): light or dark as the kit's theme (@kael/kit)
          decides it (which then takes over), and the page's background (style.css's --background). -->
     <script>
       (function () {
         var mode = 'system', times = { dark: '21:00', light: '07:00' }
         try {
-          mode = localStorage.getItem('melue-theme') || mode
-          var kept = localStorage.getItem('melue-theme-times')
+          mode = localStorage.getItem('kael-theme') || mode
+          var kept = localStorage.getItem('kael-theme-times')
           if (kept) times = Object.assign(times, JSON.parse(kept))
         } catch (e) {}
         var min = function (t) { var p = t.split(':'); return p[0] * 60 + +p[1] }

@@ -6,7 +6,7 @@
 import { ref, type Ref } from 'vue'
 import { library } from '@/library'
 import { discord } from '@/library/discord'
-import { themeMode, themeTimes, type ThemeMode } from '@/lib/theme'
+import { themeMode, themeTimes, type ThemeMode } from '@kael/kit'
 import { isDesktop } from '@/platform'
 import { loadPlayerSettings, playerSettings, savePlayerSettings } from '@/settings/playerSettings'
 import { loadSyncSettings, saveSyncSettings, syncSettings } from '@/settings/syncSettings'

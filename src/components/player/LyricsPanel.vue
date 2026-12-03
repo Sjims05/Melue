@@ -11,7 +11,7 @@
 import { LoaderCircle, Maximize2, Minus, Plus, Pointer, Timer, X } from '@lucide/vue'
 import { computed, nextTick, onActivated, ref, watch } from 'vue'
 import { lyricColors, parseOklch, type LyricColors } from '@/lib/coverColors'
-import { isDark } from '@/lib/theme'
+import { isDark } from '@kael/kit'
 import { clearTaps, lyrics, nudgeTap, removeTap, setLyricsOffset, tapLine, timedLines, tryOtherVersion, useLyricsClock } from '@/player/lyrics'
 import { toast } from '@/lib/toast'
 import { Reveal } from '@/components/settings'

@@ -1,5 +1,6 @@
-# Bug reports sent from Melue (src/lib/report/report.ts) are issues opened by the reporter's own GitHub account, which
-# can't set labels; their text carries a mark this recognises, and it adds "bug" and "from the app".
+# Bug reports sent from Melue are issues opened by the reporter's own GitHub account, which
+# can't set labels; their text carries a mark this recognises (kael-melue-report; melue-report from Melue 1.1.x and
+# earlier), and it adds "bug" and "from the app".
 name: Label reports from the app
 
 on:
@@ -11,7 +12,7 @@ permissions:
 
 jobs:
   label:
-    if: contains(github.event.issue.body, '<!-- melue-report -->')
+    if: contains(github.event.issue.body, '<!-- kael-melue-report -->') || contains(github.event.issue.body, '<!-- melue-report -->')
     runs-on: ubuntu-latest
     steps:
       - name: Add the labels

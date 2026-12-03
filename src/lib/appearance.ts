@@ -5,7 +5,7 @@
  * a phone, whether the mini player hides while nothing is loaded (it stays by default, empty, like a computer's bar).
  */
 import { computed, reactive, watch } from 'vue'
-import { isDark } from './theme'
+import { isDark } from '@kael/kit'
 
 const KEY = 'melue-appearance'
 export type StartOn = 'home' | 'library' | 'last'

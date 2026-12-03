@@ -5,8 +5,8 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { updatedFrom } from "./lib/updatedNote";
 import "./style.css";
-// Light or dark (follows the system unless set).
-import "./lib/theme";
+// Light or dark (follows the system unless set): the kit applies it when loaded.
+import "@kael/kit";
 import { isMobile } from "./platform";
 import { startPlayback } from "./library/playback";
 import { syncNowPlaying } from "./player/nowPlaying";
