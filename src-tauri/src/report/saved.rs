@@ -1,9 +1,9 @@
 //! Reports kept until they're sent, and after (About lists them): the kit's store (kael_kit::report::Reports:
 //! `<app data>/reports/<id>.json`, with the screenshot as `<id>.png` when one was kept). A report can be deleted (and
 //! goes from the share too); a sent one whose issue was closed on GitHub goes by itself a week after Melue saw it
-//! closed. With a share, each goes to `.melue/reports/` there at the library sync (sync/data.rs), and is sent there: by
-//! its own device when signed in to GitHub (after reading the share's word on it, so a report another device sent
-//! isn't sent again), or, after a while, by any other device signed in; then marked sent there, so every device knows.
+//! closed. With a share, each goes to `.melue/reports/` there at the library sync (sync/data.rs), and is sent from there
+//! (the kit's `report::shared`: by its own device when signed in to GitHub, or, after a while, by any other device
+//! signed in; then marked sent there, so every device knows).
 //! Without a share, this device sends its own when it can.
 
 use std::path::PathBuf;
@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use kael_kit::guard::Locked;
 use kael_kit::report::saved::{valid_id, CLOSED_KEPT_MS};
-use kael_kit::report::{issue_number, Reports};
+use kael_kit::report::{issue_number, shared, Reports};
 use tauri::{AppHandle, Manager};
 
 use crate::share::Share;
@@ -23,9 +23,6 @@ pub use kael_kit::report::SavedReport;
 const SHARE_DIR: &str = ".melue/reports";
 /// Waiting reports are tried this long after Melue starts (then at each library sync).
 const FIRST_TRY: Duration = Duration::from_secs(45);
-/// Another device's waiting report is sent from here only this long after it was made: its own device goes first (two
-/// devices sending the same report at once would make two issues).
-const OTHERS_AFTER_MS: i64 = 10 * 60_000;
 
 /// Only one round of sending at a time (a sync and Send later may both start one).
 static SENDING: Mutex<()> = Mutex::new(());
@@ -79,92 +76,13 @@ fn delete_here(app: &AppHandle, id: &str) -> Result<(), String> {
     reports(app)?.delete(id, with_share)
 }
 
-/// At the library sync (sync/data.rs): this device's reports with the share (the share's word on them first, then
-/// the waiting ones sent from here when signed in, then to the share), and other devices' reports still waiting after a
-/// while sent from here.
+/// At the library sync (sync/data.rs): this device's reports with the share, and other devices' reports still waiting
+/// after a while sent from here (the kit's `report::shared::sync`).
 pub fn sync(app: &AppHandle, share: &dyn Share) -> Result<(), String> {
     let _one = SENDING.locked();
-    let reports = reports(app)?;
-    // Deleted here: gone from the share too (so no other device sends it).
-    let gone = reports.deleted();
-    if !gone.is_empty() {
-        for id in &gone {
-            for path in [format!("{SHARE_DIR}/{id}.json"), format!("{SHARE_DIR}/{id}.png")] {
-                if share.stat(&path)?.is_some() {
-                    share.delete(&path)?;
-                }
-            }
-        }
-        reports.forget_deleted();
-    }
-    // Once one can't go (offline), the rest wait for the next sync.
-    let mut can_send = crate::github::signed_in(app);
-    for mut report in reports.list()? {
-        let path = format!("{SHARE_DIR}/{}.json", report.id);
-        let there: Option<SavedReport> = match share.stat(&path)? {
-            Some(_) => serde_json::from_slice(&share.read(&path)?).ok(),
-            None => None,
-        };
-        // Sent by another device: so it says here too (and isn't sent again).
-        if let Some(sent) = there.as_ref().filter(|t| t.sent_url.is_some() && report.sent_url.is_none()) {
-            report.sent_url = sent.sent_url.clone();
-            report.sent_ms = sent.sent_ms;
-            reports.save(&report)?;
-        }
-        if report.sent_url.is_none() && can_send {
-            match crate::github::create_issue(app, &report.title, &report.body) {
-                Ok(url) => {
-                    report.sent_url = Some(url);
-                    report.sent_ms = Some(now_ms());
-                    reports.save(&report)?;
-                }
-                Err(e) => {
-                    eprintln!("melue: can't send a waiting report yet: {e}");
-                    can_send = false;
-                }
-            }
-        }
-        if there.as_ref() != Some(&report) {
-            share.create_dir_all(SHARE_DIR)?;
-            share.write(&path, &serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?)?;
-        }
-        // The screenshot: kept on the share, then not on the phone (it's only for looking at later).
-        let png = reports.screenshot(&report.id)?;
-        if png.exists() {
-            let to = format!("{SHARE_DIR}/{}.png", report.id);
-            if share.stat(&to)?.is_none() {
-                share.write(&to, &std::fs::read(&png).map_err(|e| e.to_string())?)?;
-            }
-            let _ = std::fs::remove_file(&png);
-        }
-    }
-    // Other devices' reports still waiting after a while (their own device goes first): sent from here, when signed in.
-    if !can_send {
-        return Ok(());
-    }
-    let mine: Vec<String> = reports.list()?.into_iter().map(|r| r.id).collect();
-    for entry in share.list(SHARE_DIR).unwrap_or_default() {
-        let Some(id) = entry.name.strip_suffix(".json") else { continue };
-        if mine.iter().any(|m| m == id) {
-            continue;
-        }
-        let Ok(mut report) = serde_json::from_slice::<SavedReport>(&share.read(&entry.path)?) else { continue };
-        if report.sent_url.is_some() || now_ms() - report.made_ms < OTHERS_AFTER_MS {
-            continue;
-        }
-        match crate::github::create_issue(app, &report.title, &report.body) {
-            Ok(url) => {
-                report.sent_url = Some(url);
-                report.sent_ms = Some(now_ms());
-                share.write(&entry.path, &serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?)?;
-            }
-            Err(e) => {
-                eprintln!("melue: can't send a waiting report yet: {e}");
-                break;
-            }
-        }
-    }
-    Ok(())
+    let mut send = |title: &str, body: &str| crate::github::create_issue(app, title, body);
+    let send: Option<shared::Send> = if crate::github::signed_in(app) { Some(&mut send) } else { None };
+    shared::sync(&reports(app)?, share, SHARE_DIR, send, now_ms())
 }
 
 /// Tries the waiting reports a while after Melue starts (setup).
