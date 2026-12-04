@@ -15,7 +15,7 @@ pub(crate) use kael_kit::github::TOKEN_KEY;
 pub(crate) const LOGIN_SETTING: &str = "github_login";
 
 /// Melue on GitHub: its GitHub App (public: it says which app is asking, not who) and where bug reports go.
-fn github() -> GitHub {
+pub(crate) fn github() -> GitHub {
     GitHub::new("Iv23linuFkI5J6T149A3", "Sjims05/Melue", concat!("Melue/", env!("CARGO_PKG_VERSION")))
 }
 

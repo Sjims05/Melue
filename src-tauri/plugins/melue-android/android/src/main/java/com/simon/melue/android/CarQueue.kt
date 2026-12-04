@@ -24,7 +24,7 @@ class CarQueue : QueueProvider {
         private const val TAG = "MelueCar"
         private const val PREFS = "melue_car"
         private const val DATA_DIR = "dataDir"
-        /** The share's password in MelueSecrets (the same key as share/setup.rs's PASSWORD_KEY). */
+        /** The share's password in Melue's secrets (the kit's KaelSecrets, store "melue"; share/setup.rs's PASSWORD_KEY). */
         private const val PASSWORD_KEY = "share-password"
 
         /** Melue's app is running (its plugin is loaded). */
@@ -55,7 +55,7 @@ class CarQueue : QueueProvider {
     private fun dataDir(context: Context): String? =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DATA_DIR, null)
 
-    private fun password(context: Context): String? = runCatching { MelueSecrets.get(context, PASSWORD_KEY) }.getOrNull()
+    private fun password(context: Context): String? = runCatching { com.simon.kael.KaelSecrets.get(context, "melue", PASSWORD_KEY) }.getOrNull()
 
     /** Runs `call` with the data folder and password, when Melue's library can be reached. */
     private fun <T> withMelue(context: Context, call: (String, String?) -> T?): T? {

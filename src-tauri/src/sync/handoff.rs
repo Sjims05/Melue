@@ -298,8 +298,8 @@ pub fn device_id(library: &Library) -> Result<String> {
 fn system_name(app: &AppHandle) -> String {
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_melue_android::MelueAndroidExt;
-        app.melue_android().device_name().unwrap_or_else(|_| "Phone".into())
+        use tauri_plugin_kael::KaelExt;
+        app.kael().device_name().unwrap_or_else(|_| "Phone".into())
     }
     #[cfg(not(target_os = "android"))]
     {

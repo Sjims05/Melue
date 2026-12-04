@@ -54,8 +54,8 @@ pub struct MobileOffer {
 pub fn metered(app: &AppHandle) -> bool {
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_melue_android::MelueAndroidExt;
-        app.melue_android().metered().unwrap_or(false)
+        use tauri_plugin_kael::KaelExt;
+        app.kael().metered().unwrap_or(false)
     }
     #[cfg(not(target_os = "android"))]
     {

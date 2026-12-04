@@ -1,7 +1,8 @@
-//! Melue's own Android code (see android/): the permissions to read the music (and, opt-in, photos) on
-//! the phone, Android's music index, and secrets kept with Android Keystore encryption (the share's
-//! password), and sharing a file with another app (the log). Melue's Rust code uses it through [`MelueAndroidExt`]; there are no JavaScript commands.
-//! Elsewhere than Android the plugin does nothing.
+//! Melue's own Android code (see android/): the permissions to read the music (and, opt-in, photos) on the phone,
+//! Android's music index, moving and trashing music, the phone's media volume, and the car with Melue closed
+//! (CarQueue.kt). The general Android parts (updating, secrets, the bars, screenshots, sharing, the sync notification,
+//! the app's events) are the kit's (tauri-plugin-kael). Melue's Rust code uses it through [`MelueAndroidExt`]; there
+//! are no JavaScript commands. Elsewhere than Android the plugin does nothing.
 
 use serde::{Deserialize, Serialize};
 use tauri::plugin::{Builder, TauriPlugin};
@@ -75,19 +76,6 @@ mod android {
     }
 
     #[derive(Serialize)]
-    struct Secret<'a> {
-        key: &'a str,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        value: Option<&'a str>,
-    }
-
-    #[derive(Deserialize)]
-    struct SecretValue {
-        #[serde(default)]
-        value: Option<String>,
-    }
-
-    #[derive(Serialize)]
     struct Move<'a> {
         document: &'a str,
         from: &'a str,
@@ -110,11 +98,6 @@ mod android {
     }
 
     #[derive(Deserialize)]
-    struct DeviceName {
-        name: String,
-    }
-
-    #[derive(Deserialize)]
     struct MediaVolume {
         step: u32,
         max: u32,
@@ -123,18 +106,6 @@ mod android {
     #[derive(Serialize)]
     struct Step {
         step: u32,
-    }
-
-    #[derive(Deserialize)]
-    struct Metered {
-        metered: bool,
-    }
-
-    #[derive(Serialize)]
-    struct SyncNotification<'a> {
-        done: u32,
-        total: u32,
-        text: &'a str,
     }
 
     #[derive(Serialize)]
@@ -163,39 +134,6 @@ mod android {
             self.0.run_mobile_plugin::<State>("requestPhotosPermission", ()).map(|s| s.state).map_err(|e| e.to_string())
         }
 
-        /// Hands a file in Melue's own folder (its log) to Android's share sheet, `title` its heading.
-        pub fn share_file(&self, path: &str, title: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("shareFile", serde_json::json!({ "path": path, "title": title }))
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
-        /// Hands a downloaded APK to Android's installer (the user confirms). Err("allow"): the user has to allow
-        /// Melue to install apps first (Android's screen for it is open).
-        /// The status and navigation bars' icons for Melue's theme (light icons while it's dark).
-        pub fn set_bar_icons(&self, dark: bool) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("setBarIcons", serde_json::json!({ "dark": dark }))
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
-        pub fn install_apk(&self, path: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("installApk", serde_json::json!({ "path": path }))
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
-        /// A bug report's screenshot: the window's pixels, as a PNG at `path` (kept on the phone and the share only).
-        pub fn screenshot(&self, path: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("screenshot", serde_json::json!({ "path": path }))
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
         /// How many songs Android's music index has.
         pub fn count_music(&self) -> Result<u64, String> {
             self.0.run_mobile_plugin::<Count>("countMusic", ()).map(|c| c.count).map_err(|e| e.to_string())
@@ -209,28 +147,6 @@ mod android {
         /// The playlist files (.m3u, .m3u8) in Android's index (possibly none with only the music permission).
         pub fn list_playlists(&self) -> Result<Vec<MusicFile>, String> {
             self.0.run_mobile_plugin::<Files>("listPlaylists", ()).map(|f| f.files).map_err(|e| e.to_string())
-        }
-
-        /// A secret kept with Android Keystore encryption (the share's password), or None.
-        pub fn secret_get(&self, key: &str) -> Result<Option<String>, String> {
-            self.0
-                .run_mobile_plugin::<SecretValue>("secretGet", Secret { key, value: None })
-                .map(|s| s.value)
-                .map_err(|e| e.to_string())
-        }
-
-        pub fn secret_set(&self, key: &str, value: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("secretSet", Secret { key, value: Some(value) })
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
-        pub fn secret_delete(&self, key: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("secretDelete", Secret { key, value: None })
-                .map(|_| ())
-                .map_err(|e| e.to_string())
         }
 
         /// Moves a document of a chosen folder (`document`, in folder `from`) into folder `to` of it, keeping the
@@ -257,11 +173,6 @@ mod android {
             self.0.run_mobile_plugin::<serde_json::Value>("rememberDataDir", Dir { dir }).map(|_| ()).map_err(|e| e.to_string())
         }
 
-        /// The phone's name, as set in its settings, or its model.
-        pub fn device_name(&self) -> Result<String, String> {
-            self.0.run_mobile_plugin::<DeviceName>("deviceName", ()).map(|d| d.name).map_err(|e| e.to_string())
-        }
-
         /// The phone's media volume (what its volume buttons change): the step it's at, and how many there are.
         pub fn media_volume(&self) -> Result<(u32, u32), String> {
             self.0.run_mobile_plugin::<MediaVolume>("mediaVolume", ()).map(|v| (v.step, v.max)).map_err(|e| e.to_string())
@@ -272,25 +183,7 @@ mod android {
             self.0.run_mobile_plugin::<serde_json::Value>("setMediaVolume", Step { step }).map(|_| ()).map_err(|e| e.to_string())
         }
 
-        /// Whether the connection is metered (mobile data, a phone's hotspot).
-        pub fn metered(&self) -> Result<bool, String> {
-            self.0.run_mobile_plugin::<Metered>("networkMetered", ()).map(|m| m.metered).map_err(|e| e.to_string())
-        }
-
-        /// Shows or updates the "Syncing music" notification: `done` of `total` files, `text` the current one.
-        pub fn sync_notification(&self, done: u32, total: u32, text: &str) -> Result<(), String> {
-            self.0
-                .run_mobile_plugin::<serde_json::Value>("syncNotification", SyncNotification { done, total, text })
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
-
-        /// The sync is over: the notification goes.
-        pub fn sync_notification_done(&self) -> Result<(), String> {
-            self.0.run_mobile_plugin::<serde_json::Value>("syncNotificationDone", ()).map(|_| ()).map_err(|e| e.to_string())
-        }
-
-        /// Calls `handler` for each of the plugin's `event`s ("musicChanged", "paused", "resumed").
+        /// Calls `handler` for each of the plugin's `event`s ("musicChanged"; the app's own: the kit's plugin).
         pub fn listen(&self, event: &str, handler: impl Fn() + Send + Sync + 'static) -> Result<(), String> {
             let channel = Channel::new(move |_| {
                 handler();

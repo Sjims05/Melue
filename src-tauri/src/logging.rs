@@ -21,8 +21,8 @@ pub fn log_show(app: tauri::AppHandle) -> Result<(), String> {
     let file = file().ok_or("Melue keeps no log here")?;
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_melue_android::MelueAndroidExt;
-        return app.melue_android().share_file(&file.to_string_lossy(), "Melue's log");
+        use tauri_plugin_kael::KaelExt;
+        return app.kael().share_file(&file.to_string_lossy(), "Melue's log");
     }
     #[cfg(not(target_os = "android"))]
     {

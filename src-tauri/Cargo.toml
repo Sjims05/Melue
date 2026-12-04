@@ -1,6 +1,6 @@
 [package]
 name = "melue"
-version = "1.1.10"
+version = "1.1.11"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -92,6 +92,8 @@ jni = "0.21"
 tauri-plugin-android-fs = "29.0.0"
 # Melue's own Android code: the music permission and Android's music index.
 tauri-plugin-melue-android = { path = "plugins/melue-android" }
+# The kit's Android code: updating, secrets, the bars, screenshots, sharing, the sync notification.
+tauri-plugin-kael = { git = "https://github.com/Sjims05/kael-kit" }
 
 [dev-dependencies]
 # The kit's test shares (TestShare, FlakyShare) and its SMB share's login check, for Melue's tests.

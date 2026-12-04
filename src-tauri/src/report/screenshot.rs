@@ -58,8 +58,8 @@ fn capture(app: &AppHandle, file: &std::path::Path) -> Result<bool, String> {
 
 #[cfg(target_os = "android")]
 fn capture(app: &AppHandle, file: &std::path::Path) -> Result<bool, String> {
-    use tauri_plugin_melue_android::MelueAndroidExt;
-    app.melue_android().screenshot(&file.to_string_lossy())?;
+    use tauri_plugin_kael::KaelExt;
+    app.kael().screenshot(&file.to_string_lossy())?;
     Ok(true)
 }
 

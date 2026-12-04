@@ -23,6 +23,8 @@ android {
 
 dependencies {
     implementation(project(":tauri-android"))
+    // The kit's Android code: the car reads the share's password from its secrets (KaelSecrets).
+    implementation(project(":tauri-plugin-kael"))
     // The car with Melue closed: CarQueue is the player's queue provider.
     implementation(project(":tauri-plugin-native-audio"))
     // Sharing the log with another app (FileProvider).

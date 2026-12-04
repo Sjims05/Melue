@@ -181,10 +181,10 @@ fn set_status(app: &AppHandle, change: impl FnOnce(&mut SyncStatus)) {
 fn notify(app: &AppHandle, progress: Option<&Progress>) {
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_melue_android::MelueAndroidExt;
-        let android = app.melue_android();
+        use tauri_plugin_kael::KaelExt;
+        let android = app.kael();
         let _ = match progress {
-            Some(p) => android.sync_notification(p.files_done.min(p.files_total), p.files_total, p.current.as_deref().unwrap_or("")),
+            Some(p) => android.sync_notification("Syncing music", p.files_done.min(p.files_total), p.files_total, p.current.as_deref().unwrap_or("")),
             None => android.sync_notification_done(),
         };
     }

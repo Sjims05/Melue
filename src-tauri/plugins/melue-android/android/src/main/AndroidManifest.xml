@@ -6,21 +6,11 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <!-- Music and photos on Android 12 and older. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <!-- The "Syncing music" notification, which keeps a sync going in the background (SyncService). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Updating Melue: handing a newer release's APK to Android's installer (installApk; the user confirms). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application>
         <!-- Synced playback in the car with Melue closed (CarQueue, see native-audio's QueueProvider). -->
         <meta-data
             android:name="app.tauri.nativeaudio.QUEUE_PROVIDER"
             android:value="com.simon.melue.android.CarQueue" />
-        <service
-            android:name="com.simon.melue.android.SyncService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

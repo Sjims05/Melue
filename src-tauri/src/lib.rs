@@ -30,8 +30,8 @@ pub const IDENTITY: &str = kael_kit::app::identity!("com.simon.melue");
 fn set_bar_icons(_app: tauri::AppHandle, _dark: bool) {
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_melue_android::MelueAndroidExt;
-        if let Err(e) = _app.melue_android().set_bar_icons(_dark) {
+        use tauri_plugin_kael::KaelExt;
+        if let Err(e) = _app.kael().set_bar_icons(_dark) {
             eprintln!("melue: bar icons: {e}");
         }
     }
@@ -72,9 +72,12 @@ pub fn run() {
     let builder = tauri::Builder::default();
 
     // Android only (see Cargo.toml): android-fs (its permissions are in capabilities/android.json), and
-    // Melue's own Android code (no JavaScript commands, used by the library).
+    // the kit's and Melue's own Android code (no JavaScript commands, used from Rust).
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(tauri_plugin_android_fs::init()).plugin(tauri_plugin_melue_android::init());
+    let builder = builder
+        .plugin(tauri_plugin_android_fs::init())
+        .plugin(tauri_plugin_kael::init())
+        .plugin(tauri_plugin_melue_android::init());
     // Desktop only: one Melue at a time (registered first, so a second start goes no further), and starting with
     // the system (desktop.rs).
     #[cfg(desktop)]
@@ -237,7 +240,7 @@ pub fn run() {
             #[cfg(desktop)]
             tray::tray_fit,
             phone_update::update_latest_release,
-            phone_update::update_install_apk,
+            phone_update::update_download_apk,
             phone_update::update_install_downloaded,
             logging::log_show,
             // Whether this is Melue Dev (a development build, or an Android test build): it never updates itself.

@@ -2495,7 +2495,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.61.2",
+ "windows-core 0.62.2",
 ]
 
 [[package]]
@@ -2983,8 +2983,8 @@ dependencies = [
 
 [[package]]
 name = "kael-kit"
-version = "0.4.9"
-source = "git+https://github.com/Sjims05/kael-kit#f66f370375f5cbd02c2bf01b8f36b45df666c3b8"
+version = "0.4.10"
+source = "git+https://github.com/Sjims05/kael-kit#22becdaa528352bde1d0edce60ed38c853d383bf"
 dependencies = [
  "aho-corasick",
  "futures-executor",
@@ -3281,7 +3281,7 @@ dependencies = [
 
 [[package]]
 name = "melue"
-version = "1.1.10"
+version = "1.1.11"
 dependencies = [
  "aes-gcm 0.10.3",
  "axum",
@@ -3309,6 +3309,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-global-shortcut",
+ "tauri-plugin-kael",
  "tauri-plugin-melue-android",
  "tauri-plugin-native-audio",
  "tauri-plugin-opener",
@@ -6127,6 +6128,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-kael"
+version = "0.4.10"
+source = "git+https://github.com/Sjims05/kael-kit#22becdaa528352bde1d0edce60ed38c853d383bf"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-melue-android"
 version = "0.1.0"
 dependencies = [
@@ -7315,7 +7327,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

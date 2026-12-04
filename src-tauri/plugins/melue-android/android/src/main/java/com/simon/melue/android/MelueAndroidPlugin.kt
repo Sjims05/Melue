@@ -2,13 +2,8 @@ package com.simon.melue.android
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.database.ContentObserver
 import android.media.AudioManager
-import android.graphics.Bitmap
-import android.net.ConnectivityManager
-import android.net.Network
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -16,9 +11,7 @@ import android.os.Looper
 import android.util.Log
 import android.content.pm.PackageManager
 import android.provider.DocumentsContract
-import android.provider.Settings
 import android.provider.MediaStore
-import android.view.PixelCopy
 import android.webkit.WebView
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
@@ -36,8 +29,9 @@ import app.tauri.plugin.Plugin
  * (MediaStore), which knows every song on the phone and its SD cards. Called from Melue's Rust code.
  * Also the permission to read photos, which the opt-in covers next to the songs (folder.jpg) need.
  *
- * Events (to Rust listeners): "musicChanged" when the music index changes (songs added, removed, edited
- * while Melue runs), "paused" when the app goes to the background, "resumed" when it comes back.
+ * Events (to Rust listeners): "musicChanged" when the music index changes (songs added, removed, edited while Melue
+ * runs). The general parts (updating, secrets, the bars, screenshots, sharing, the sync notification, "paused",
+ * "resumed") are the kit's plugin (tauri-plugin-kael, KaelPlugin.kt).
  */
 @TauriPlugin(
     permissions = [
@@ -48,7 +42,6 @@ import app.tauri.plugin.Plugin
         Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "storage"),
     ]
 )
-/** The Android Keystore key Melue's secrets are encrypted with. */
 class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
     /** The permission this Android version uses for reading music. */
     private fun musicAlias() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "audio" else "storage"
@@ -151,13 +144,8 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         super.load(webView)
-        // Melue Dev (a test build, com.simon.melue.dev) only: its page can be looked into and driven from a computer over
-        // USB (Chrome's remote debugging), for testing. Never the official app.
-        if (activity.packageName.endsWith(".dev")) WebView.setWebContentsDebuggingEnabled(true)
         // Melue's app is running: it saves and offers synced playback itself (not the car's provider).
         CarQueue.appRunning = true
-        // The folder for Melue's log file (Rust's logging.rs writes there); Android makes it on first ask.
-        activity.getExternalFilesDir(null)
         // Android notifies about every song separately while copying: Rust waits for it to calm down.
         val watcher = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -166,25 +154,6 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
         }
         activity.contentResolver.registerContentObserver(audioCollection(), true, watcher)
         observer = watcher
-        // Cancel on the "Syncing music" notification goes to Melue's Rust code.
-        SyncService.onCancel = { trigger("syncCancel", JSObject()) }
-        // The network the app uses changing (Wi-Fi, mobile data, a VPN coming up): Rust tries the share again.
-        val connectivity = activity.getSystemService(ConnectivityManager::class.java)
-        connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                trigger("networkChanged", JSObject())
-            }
-        })
-    }
-
-    override fun onPause() {
-        super.onPause()
-        trigger("paused", JSObject())
-    }
-
-    override fun onResume() {
-        super.onResume()
-        trigger("resumed", JSObject())
     }
 
     override fun onDestroy() {
@@ -192,136 +161,6 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
         observer?.let { activity.contentResolver.unregisterContentObserver(it) }
         observer = null
         super.onDestroy()
-    }
-
-    @InvokeArg
-    class BarsArgs {
-        var dark: Boolean = true
-    }
-
-    /**
-     * The status bar's and navigation bar's icons for Melue's theme, not the phone's: dark icons while Melue is light
-     * (edge to edge, the bars show Melue's page behind them; they'd follow the phone's own theme otherwise).
-     */
-    @Command
-    fun setBarIcons(invoke: Invoke) {
-        val dark = invoke.parseArgs(BarsArgs::class.java).dark
-        activity.runOnUiThread {
-            val bars = androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-            bars.isAppearanceLightStatusBars = !dark
-            bars.isAppearanceLightNavigationBars = !dark
-        }
-        invoke.resolve()
-    }
-
-    @InvokeArg
-    class ApkArgs {
-        var path: String = ""
-    }
-
-    /**
-     * Updating Melue: hands a downloaded APK (in the app's cache) to Android's installer, which asks the user and
-     * installs it only when it's signed like this app. The first time, Android needs the user to allow Melue to install
-     * apps: its settings screen for that opens, and this rejects with "allow" (the app asks to tap Update again).
-     */
-    @Command
-    fun installApk(invoke: Invoke) {
-        val args = invoke.parseArgs(ApkArgs::class.java)
-        val file = java.io.File(args.path)
-        if (!file.exists()) {
-            invoke.reject("The update's file is gone")
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
-            activity.startActivity(
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            invoke.reject("allow")
-            return
-        }
-        try {
-            val uri = androidx.core.content.FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            val install = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            activity.startActivity(install)
-            invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Can't install it: ${e.message}")
-        }
-    }
-
-    @InvokeArg
-    class ScreenshotArgs {
-        var path: String = ""
-    }
-
-    /**
-     * A bug report's screenshot (only when the person keeps them; never sent): the window's pixels, as Android shows
-     * them, saved as a PNG at `path`.
-     */
-    @Command
-    fun screenshot(invoke: Invoke) {
-        val args = invoke.parseArgs(ScreenshotArgs::class.java)
-        activity.runOnUiThread {
-            val view = activity.window.decorView
-            if (view.width == 0 || view.height == 0) {
-                invoke.reject("The window isn't shown")
-                return@runOnUiThread
-            }
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            PixelCopy.request(activity.window, bitmap, { result ->
-                if (result != PixelCopy.SUCCESS) {
-                    bitmap.recycle()
-                    invoke.reject("Android couldn't copy the screen ($result)")
-                    return@request
-                }
-                // Saving takes a moment: not on the UI's thread.
-                Thread {
-                    try {
-                        java.io.FileOutputStream(args.path).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                        invoke.resolve()
-                    } catch (e: Exception) {
-                        invoke.reject("Can't save the screenshot: ${e.message}")
-                    } finally {
-                        bitmap.recycle()
-                    }
-                }.start()
-            }, Handler(Looper.getMainLooper()))
-        }
-    }
-
-    @InvokeArg
-    class ShareArgs {
-        var path: String = ""
-        var title: String = ""
-    }
-
-    /**
-     * Hands a file in Melue's own folder (its log) to Android's share sheet: email, a chat, Drive... Through the
-     * app's file provider (Tauri's, `<package>.fileprovider`, which covers shared storage).
-     */
-    @Command
-    fun shareFile(invoke: Invoke) {
-        val args = invoke.parseArgs(ShareArgs::class.java)
-        val file = java.io.File(args.path)
-        if (!file.exists()) {
-            invoke.reject("There's no ${file.name} yet")
-            return
-        }
-        try {
-            val uri = androidx.core.content.FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            val send = Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .putExtra(Intent.EXTRA_SUBJECT, args.title)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            activity.startActivity(Intent.createChooser(send, args.title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Can't share it: ${e.message}")
-        }
     }
 
     /**
@@ -398,33 +237,6 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(JSObject().put("files", files))
     }
 
-    // ---- secrets (the share's password; see MelueSecrets)
-
-    @Command
-    fun secretSet(invoke: Invoke) {
-        val args = invoke.getArgs()
-        val key = args.getString("key") ?: return invoke.reject("a secret needs a key")
-        val value = args.getString("value") ?: return invoke.reject("a secret needs a value")
-        runCatching { MelueSecrets.set(activity, key, value) }
-            .onSuccess { invoke.resolve() }
-            .onFailure { invoke.reject("can't store the secret: ${it.message}") }
-    }
-
-    @Command
-    fun secretGet(invoke: Invoke) {
-        val key = invoke.getArgs().getString("key") ?: return invoke.reject("a secret needs a key")
-        runCatching { MelueSecrets.get(activity, key) }
-            .onSuccess { invoke.resolve(if (it == null) JSObject() else JSObject().put("value", it)) }
-            .onFailure { invoke.reject("can't read the secret: ${it.message}") }
-    }
-
-    @Command
-    fun secretDelete(invoke: Invoke) {
-        val key = invoke.getArgs().getString("key") ?: return invoke.reject("a secret needs a key")
-        MelueSecrets.delete(activity, key)
-        invoke.resolve()
-    }
-
     // ---- the car with Melue closed (CarQueue)
 
     /** Remembers the app's data folder (where the library is), for the car with Melue closed. */
@@ -483,13 +295,6 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(JSObject().put("found", uris.size))
     }
 
-    /** The phone's name, as set in its settings (About phone), or its model. */
-    @Command
-    fun deviceName(invoke: Invoke) {
-        val name = Settings.Global.getString(activity.contentResolver, Settings.Global.DEVICE_NAME)
-        invoke.resolve(JSObject().put("name", if (name.isNullOrBlank()) Build.MODEL else name))
-    }
-
     /**
      * The phone's media volume (what its volume buttons change): the step it's at, of how many (`max`; phones have
      * 15 to 30 or so). Another device playing here reads it and sets it (remote/server.rs).
@@ -515,27 +320,6 @@ class MelueAndroidPlugin(private val activity: Activity) : Plugin(activity) {
         val step = invoke.parseArgs(MediaVolumeArgs::class.java).step
         val audio = activity.getSystemService(AudioManager::class.java)
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, step.coerceIn(0, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0)
-        invoke.resolve()
-    }
-
-    /** Whether the connection is metered (mobile data, a phone's hotspot): Android's own answer. */
-    @Command
-    fun networkMetered(invoke: Invoke) {
-        val connectivity = activity.getSystemService(ConnectivityManager::class.java)
-        invoke.resolve(JSObject().put("metered", connectivity.isActiveNetworkMetered))
-    }
-
-    /** Shows or updates the "Syncing music" notification: `done` of `total` files, `text` the current one. */
-    @Command
-    fun syncNotification(invoke: Invoke) {
-        val args = invoke.getArgs()
-        SyncService.show(activity.applicationContext, args.getInteger("done") ?: 0, args.getInteger("total") ?: 0, args.getString("text") ?: "")
-        invoke.resolve()
-    }
-
-    @Command
-    fun syncNotificationDone(invoke: Invoke) {
-        SyncService.stop(activity.applicationContext)
         invoke.resolve()
     }
 
