@@ -2983,8 +2983,8 @@ dependencies = [
 
 [[package]]
 name = "kael-kit"
-version = "0.4.11"
-source = "git+https://github.com/Sjims05/kael-kit#7977c60dd6de7f2682bdabf9c7684dad16c314f1"
+version = "0.4.12"
+source = "git+https://github.com/Sjims05/kael-kit#a1ced10bc859f703a4ff3b146edebb3c3fa6a5ee"
 dependencies = [
  "aho-corasick",
  "futures-executor",
@@ -3281,7 +3281,7 @@ dependencies = [
 
 [[package]]
 name = "melue"
-version = "1.1.12"
+version = "1.1.13"
 dependencies = [
  "aes-gcm 0.10.3",
  "axum",
@@ -6129,8 +6129,8 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-kael"
-version = "0.4.11"
-source = "git+https://github.com/Sjims05/kael-kit#7977c60dd6de7f2682bdabf9c7684dad16c314f1"
+version = "0.4.12"
+source = "git+https://github.com/Sjims05/kael-kit#a1ced10bc859f703a4ff3b146edebb3c3fa6a5ee"
 dependencies = [
  "serde",
  "serde_json",

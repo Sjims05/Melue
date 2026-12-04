@@ -6,6 +6,7 @@
  * Whether the platform can do something (Android Auto, background playback) is in `capabilities`
  * instead: that never changes while the app runs; this does.
  */
+import { describeSetupError, type PasswordStore, type SetupError, type ShareSetup } from '@kael/kit'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { reactive } from 'vue'
@@ -60,24 +61,9 @@ async function refresh() {
 
 // ---- setting up the share (src-tauri/src/share/setup.rs)
 
-/** Where the share's password is kept: the system's secure store, only in memory (asked after each start), or a plain file. */
-export type PasswordStore = 'secure' | 'ask' | 'file'
-
-/** Where the share is: an SMB share Melue logs in to, or (desktop) a network drive the system has connected. */
-export type ShareSetup =
-  | {
-      kind: 'smb'
-      host: string
-      share: string
-      folder: string
-      user: string
-      passwordStore: PasswordStore
-      /** The share's address on the home network (an address or a name), tried first at home. */
-      homeHost?: string
-    }
-  /** `stream`: played straight from the drive (it becomes the synced library folder), not copied. */
-  | { kind: 'drive'; path: string; stream: boolean }
-
+// The share's setup types and its errors in words: the kit's (its ShareFields is the form).
+export type { PasswordStore, SetupError, ShareError, ShareSetup } from '@kael/kit'
+export { describeSetupError } from '@kael/kit'
 /** The share as set up (never the password). */
 export type ShareSettings = ShareSetup & { syncFolderId: number }
 
@@ -87,18 +73,6 @@ export interface SyncFolderChoice {
   location: string
 }
 
-export type ShareError =
-  | { kind: 'unreachable' | 'login' | 'full' | 'other'; detail: string }
-  | { kind: 'notFound' | 'noPermission'; path: string }
-
-/** Why setting up or using the share didn't work. 'noSecureStore': ask each time, or keep it in a plain file? */
-export type SetupError =
-  | { kind: 'share'; error: ShareError }
-  | { kind: 'noSecureStore'; detail: string }
-  | { kind: 'needPassword' }
-  | { kind: 'notSetUp' }
-  | { kind: 'other'; detail: string }
-
 export interface ShareInfo {
   settings: ShareSettings | null
   syncFolder: MusicFolder | null
@@ -106,31 +80,6 @@ export interface ShareInfo {
   needsPassword: boolean
   /** Desktop: where the synced music goes unless another folder is chosen (Music/Melue). */
   defaultSyncFolder: string | null
-}
-
-/** A setup error in words. */
-export function describeSetupError(e: unknown): string {
-  const error = e as SetupError
-  switch (error?.kind) {
-    case 'share': {
-      const s = error.error
-      if (s.kind === 'unreachable') return `Can't reach the share (is it on, and the VPN connected?): ${s.detail}`
-      if (s.kind === 'login') return `The share didn't accept the user name or password`
-      if (s.kind === 'notFound') return `Not found on the share: ${s.path}`
-      if (s.kind === 'noPermission') return `No permission on the share for: ${s.path}`
-      return `${s.kind === 'full' ? 'Out of space' : 'Share error'}: ${s.kind === 'full' || s.kind === 'other' ? s.detail : ''}`
-    }
-    case 'noSecureStore':
-      return `This system has no secure place for the password (${error.detail}): ask for it each time, or keep it in a plain file?`
-    case 'needPassword':
-      return "The share's password is needed"
-    case 'notSetUp':
-      return 'No share is set up'
-    case 'other':
-      return error.detail
-    default:
-      return String(e)
-  }
 }
 
 export const share = {
