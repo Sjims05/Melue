@@ -90,7 +90,7 @@ impl Device {
         let track = self.track(song);
         for i in 0..n {
             let at_ms = crate::library::now_ms() - 3_600_000 + i64::from(i) * 60_000;
-            let event = |kind: &str, at_ms| PlaybackEvent { id: format!("{}-{song}-{i}-{kind}", self.name), kind: kind.into(), item_id: track, position_ms: 1_000, at_ms };
+            let event = |kind: &str, at_ms| PlaybackEvent { id: format!("{}-{song}-{i}-{kind}", self.name), kind: kind.into(), item_id: track, position_ms: 1_000, listened_ms: None, at_ms };
             self.lib().record_playback(&event("start", at_ms)).unwrap();
             self.lib().record_playback(&event("complete", at_ms + 1_000)).unwrap();
         }

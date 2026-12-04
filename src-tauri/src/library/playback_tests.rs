@@ -103,7 +103,7 @@ fn what_leaving_a_song_counts_as() {
 }
 
 fn event(id: &str, kind: &str, item: i64, position_s: i64, at_s: i64) -> PlaybackEvent {
-    PlaybackEvent { id: id.into(), kind: kind.into(), item_id: item, position_ms: position_s * 1000, at_ms: at_s * 1000 }
+    PlaybackEvent { id: id.into(), kind: kind.into(), item_id: item, position_ms: position_s * 1000, listened_ms: None, at_ms: at_s * 1000 }
 }
 
 fn stats(t: &TestLibrary, track: i64) -> (i64, i64) {
@@ -145,6 +145,35 @@ fn playback_events_count_plays_and_skips_once() {
     assert_eq!(recent, vec!["B", "A"]);
     let most = t.library.most_played(10).unwrap();
     assert_eq!(most.iter().map(|t| (t.title.as_str(), t.play_count)).collect::<Vec<_>>(), vec![("B", 1), ("A", 1)]);
+}
+
+#[test]
+fn plays_go_by_the_time_heard_not_where_it_got_to() {
+    let (t, m, f) = setup("play-heard");
+    m.add("a.wav", &song("A", "X", "Y", 1)); // a quarter of a second long: 125 ms heard is a play
+    t.scan(f, &m);
+    let a = track(&t, "a.wav");
+    let heard = |id: &str, kind: &str, position_ms: i64, listened_ms: i64, at_s: i64| PlaybackEvent {
+        id: id.into(),
+        kind: kind.into(),
+        item_id: a,
+        position_ms,
+        listened_ms: Some(listened_ms),
+        at_ms: at_s * 1000,
+    };
+    let record = |e: PlaybackEvent| t.library.record_playback(&e).unwrap();
+
+    // Sought to near the end and played out: at the end, hardly heard. Not a play (nor a skip).
+    record(event("1", "start", a, 0, 100));
+    assert_eq!(record(heard("2", "complete", 250, 10, 101)), Some(Outcome::Neither));
+    assert_eq!(stats(&t, a), (0, 0));
+    // Heard long enough: a play.
+    record(event("3", "start", a, 0, 200));
+    assert_eq!(record(heard("4", "complete", 250, 200, 201)), Some(Outcome::Play));
+    // Left far in, but only after a seek: by the time heard, a skip.
+    record(event("5", "start", a, 0, 300));
+    assert_eq!(record(heard("6", "skip", 240, 5, 301)), Some(Outcome::Skip));
+    assert_eq!(stats(&t, a), (1, 1));
 }
 
 #[test]

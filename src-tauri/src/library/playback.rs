@@ -44,6 +44,10 @@ pub struct PlaybackEvent {
     pub kind: String,
     pub item_id: i64,
     pub position_ms: i64,
+    /// "complete" and "skip": how long the song was actually heard this play (seeking adds none). None: from a player
+    /// before native-audio 1.16.0, counted by `position_ms` as before.
+    #[serde(default)]
+    pub listened_ms: Option<i64>,
     pub at_ms: i64,
 }
 
@@ -56,12 +60,13 @@ pub enum Outcome {
     Neither,
 }
 
-/// What leaving a song at `position_ms` counts as (its length `duration_ms`, when known).
-pub fn outcome(position_ms: i64, duration_ms: Option<i64>) -> Outcome {
+/// What a song heard for `heard_ms` counts as (its length `duration_ms`, when known). Heard, not where it got to: a
+/// song sought to its end isn't a play.
+pub fn outcome(heard_ms: i64, duration_ms: Option<i64>) -> Outcome {
     let play_after = duration_ms.filter(|d| *d > 0).map_or(PLAY_AFTER_MS, |d| (d / 2).min(PLAY_AFTER_MS));
-    if position_ms >= play_after {
+    if heard_ms >= play_after {
         Outcome::Play
-    } else if position_ms < SKIP_BEFORE_MS {
+    } else if heard_ms < SKIP_BEFORE_MS {
         Outcome::Skip
     } else {
         Outcome::Neither
@@ -101,16 +106,23 @@ fn add_counts(tx: &rusqlite::Transaction, track: i64, plays: i64, skips: i64, at
 }
 
 impl Library {
-    /// The song playing (`track`, `position_ms` into it) has played long enough to be a play: counted now, once
-    /// (leaving it later doesn't count it again; whatever's done after, it was a play). Whether it was counted now.
-    pub fn count_play_now(&self, track: i64, position_ms: i64) -> Result<bool> {
+    /// The play of `track` now going (its id in the history), if its start was counted.
+    pub fn open_play_id(&self, track: i64) -> Result<Option<i64>> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(err)?;
+        Ok(open_play(&tx, track, now_ms())?.map(|(id, _)| id))
+    }
+
+    /// The song playing (`track`, heard for `heard_ms` this play) has played long enough to be a play: counted now,
+    /// once (leaving it later doesn't count it again; whatever's done after, it was a play). Whether it was counted now.
+    pub fn count_play_now(&self, track: i64, heard_ms: i64) -> Result<bool> {
         let at_ms = now_ms();
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(err)?;
         let duration: Option<Option<i64>> =
             tx.query_row("SELECT duration_ms FROM tracks WHERE id = ?1", [track], |r| r.get(0)).optional().map_err(err)?;
         let Some(duration) = duration else { return Ok(false) };
-        if outcome(position_ms, duration) != Outcome::Play {
+        if outcome(heard_ms, duration) != Outcome::Play {
             return Ok(false);
         }
         let Some((id, false)) = open_play(&tx, track, at_ms)? else { return Ok(false) };
@@ -242,7 +254,16 @@ impl Library {
             }
             "complete" | "skip" => {
                 let completed = event.kind == "complete";
-                let counted = if completed { Outcome::Play } else { outcome(event.position_ms, duration) };
+                // By the time heard (played to the end but hardly heard, e.g. sought to near its end: neither); events
+                // from an older player have only where it was left.
+                let counted = match (completed, event.listened_ms) {
+                    (true, None) => Outcome::Play,
+                    (true, Some(heard)) => match outcome(heard, duration) {
+                        Outcome::Play => Outcome::Play,
+                        _ => Outcome::Neither,
+                    },
+                    (false, heard) => outcome(heard.unwrap_or(event.position_ms), duration),
+                };
                 // Its start in the history (or, if that was missed, a new entry); counted already while it played?
                 let open = open_play(&tx, track, event.at_ms)?;
                 match open {

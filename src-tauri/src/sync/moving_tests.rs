@@ -63,7 +63,7 @@ fn copies_of_synced_songs_are_hidden_with_their_likes_plays_and_playlists_carrie
     let (copy, original) = (track(&t, other, "A"), track(&t, synced.id, "A"));
     t.library.set_liked(copy, true).unwrap();
     for (kind, at) in [("start", 1_000), ("complete", 2_000)] {
-        let event = PlaybackEvent { id: kind.into(), kind: kind.into(), item_id: copy, position_ms: 1_000, at_ms: at };
+        let event = PlaybackEvent { id: kind.into(), kind: kind.into(), item_id: copy, position_ms: 1_000, listened_ms: None, at_ms: at };
         t.library.record_playback(&event).unwrap();
     }
     let mix = t.library.create_playlist("Mix").unwrap().id;

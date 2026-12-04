@@ -9,7 +9,7 @@ fn play(t: &TestLibrary, track: i64, day: i64, times: u32) {
     for n in 0..times {
         let at_ms = day * DAY_MS + 3_600_000 + i64::from(n) * 600_000;
         let id = format!("{track}-{day}-{n}");
-        let event = |kind: &str, position_ms, at_ms| PlaybackEvent { id: format!("{id}-{kind}"), kind: kind.into(), item_id: track, position_ms, at_ms };
+        let event = |kind: &str, position_ms, at_ms| PlaybackEvent { id: format!("{id}-{kind}"), kind: kind.into(), item_id: track, position_ms, listened_ms: None, at_ms };
         t.library.record_playback(&event("start", 0, at_ms)).unwrap();
         t.library.record_playback(&event("complete", 1_000, at_ms + 1_000)).unwrap();
     }
@@ -47,7 +47,7 @@ fn top_songs_count_the_plays_in_their_period() {
     play(&t, old, TODAY - 30, 9);
     assert_eq!(top(TopPeriod::Month), vec![new, recent]);
     // A skip isn't a play.
-    let skip = PlaybackEvent { id: "skip".into(), kind: "skip".into(), item_id: new, position_ms: 0, at_ms: TODAY * DAY_MS };
+    let skip = PlaybackEvent { id: "skip".into(), kind: "skip".into(), item_id: new, position_ms: 0, listened_ms: None, at_ms: TODAY * DAY_MS };
     t.library.record_playback(&skip).unwrap();
     assert_eq!(t.library.conn().query_row("SELECT sum(plays) FROM play_days WHERE track_id = ?1", [new], |r| r.get::<_, i64>(0)).unwrap(), 2);
 }

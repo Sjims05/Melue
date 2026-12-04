@@ -3,7 +3,7 @@
  * Melue Dev only (the kit's devBuild; the official app has no such page): tools that make things happen now instead of
  * waiting for them (a sync, an update, an error, the sync's notification on a phone).
  */
-import { Button, checkForUpdate, ConfirmDialog, onPageLoad, openReport, showWelcome, PageHeader, Segmented, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
+import { Button, checkForUpdate, ConfirmDialog, motionMode, onPageLoad, openReport, showWelcome, PageHeader, Segmented, still, SettingsCard, SettingsHeading, SettingsRow, SettingsTip, Switch, toast } from '@kael/kit'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { Sparkles } from '@lucide/vue'
@@ -20,6 +20,10 @@ import type { OffloadFormat } from '@/platform/player/Player'
 import { applyColorPreset, COLOR_PRESETS, devColors, resetDevColors } from '@/lib/devColors'
 
 const version = ref('')
+
+// ---- Motion (the kit's setting; only here): System follows Windows' Animation effects, which TeamViewer may turn off
+// during a session; Full shows the animations anyway, to see how they come across over it.
+const MOTION = [['system', 'System'], ['full', 'Full'], ['off', 'Off']] as const
 
 // ---- A preview of the battery-saving playback setting on pretend phones (each phone says what it can offload; Settings
 // shows the choice only where some format would have gaps). Only here: the real setting isn't changed.
@@ -172,6 +176,13 @@ const TOOLS: { title: string; description: string; run: () => Promise<unknown> |
         </SettingsRow>
       </template>
     </SettingsCard>
+    <SettingsHeading title="Motion" description="The animations and expressions; kept on this device" />
+    <SettingsCard>
+      <SettingsRow title="Motion" :description="still ? 'Still now' : 'Moving now'" wide>
+        <Segmented v-model="motionMode" :options="MOTION" />
+      </SettingsRow>
+    </SettingsCard>
+
     <SettingsHeading title="Light theme colours" description="The page and its cards, until Melue restarts (the light theme)" />
     <SettingsCard>
       <SettingsRow title="Presets" description="The ones tried; Now is the app's" wide>
