@@ -1,33 +1,18 @@
 /**
- * New in Melue: what's new since the last version this device ran, shown once after an update instead of the "Updated"
- * note (an update with nothing here: just the note), and from About and the Dev page. A big feature shows itself, live
- * (its real component with demo data, on a stage: no pictures to keep up to date or ship); new settings that come down
- * to taste (tastes.ts, with a `since`) are asked on a page after them, as the first-start guide asks them; everything
- * else just gets its default.
+ * New in Melue (the kit's NewIn): what's new since the last version this device ran, shown once after an update instead
+ * of the "Updated" note (an update with nothing here: just the note), and from About and the Dev page. A big feature
+ * shows itself, live (its real component with demo data, on the kit's DemoStage); new settings that come down to taste
+ * (tastes.ts, with a `since`) are asked on a page after them, as the first-start guide asks them; everything else just
+ * gets its default.
  */
-import { newer, toast } from '@kael/kit'
+import { newer, newFeatures, toast, type NewFeature } from '@kael/kit'
 import { Sparkles } from '@lucide/vue'
-import { defineAsyncComponent, reactive, ref, shallowRef, type Component } from 'vue'
+import { defineAsyncComponent, reactive, ref, shallowRef } from 'vue'
 import { readTastes, type Taste } from '@/components/firstStart/tastes'
 import { isDesktop } from '@/platform'
 import { router } from '@/router'
 
-export type Feature = {
-  id: string
-  /** The version it came in: the release's own number (shown when an update brings features of several versions). */
-  since: string
-  title: string
-  /** What it is, in a line. */
-  text: string
-  /** Where to find it. */
-  where: string
-  /** It, live on the stage. */
-  demo?: Component
-  /** The demo's size on the stage (1: as in the app): all of it scaled alike, the layout the same, to fit the stage. */
-  scale?: number
-  /** Only on a computer, or only on a phone. */
-  only?: 'desktop' | 'mobile'
-}
+export type Feature = NewFeature
 
 /** The features, oldest first (shown newest first). */
 export const FEATURES: Feature[] = [
@@ -48,9 +33,8 @@ export const whatsNew = reactive({ open: false, features: [] as Feature[], versi
 /** Its questions (shallow: each its own ref, as the cards want it). */
 export const newTastes = shallowRef<Taste[]>([])
 
-const here = (f: Feature) => !f.only || f.only === (isDesktop ? 'desktop' : 'mobile')
 /** Any feature to show on this kind of device. */
-export const anyFeatures = FEATURES.some(here)
+export const anyFeatures = newFeatures(FEATURES, { desktop: isDesktop }).length > 0
 
 /** A made-up feature from a version an update skipped over (the Dev page): how several versions' features look. */
 const skipped = (since: string): Feature => ({
@@ -82,9 +66,9 @@ const example = (): Taste => ({
 export async function showWhatsNew(version: string, since?: string, withExample = false, skippedVersion = '') {
   const tastes = since ? (await readTastes().catch(() => [])).filter((t) => t.since && newer(t.since, since)) : []
   if (withExample) tastes.push(example())
-  const features = FEATURES.filter((f) => (here(f) || withExample) && (!since || newer(f.since, since)))
-  if (withExample) features.unshift(skipped(skippedVersion || '0.0.1'))
-  whatsNew.features = features.reverse()
+  const features = newFeatures(FEATURES, { since, desktop: isDesktop, everyDevice: withExample })
+  if (withExample) features.push(skipped(skippedVersion || '0.0.1'))
+  whatsNew.features = features
   newTastes.value = tastes
   whatsNew.version = version
   whatsNew.open = whatsNew.features.length + tastes.length > 0
