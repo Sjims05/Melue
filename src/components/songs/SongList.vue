@@ -178,7 +178,7 @@ async function letGo() {
 }
 // ---- Moving with the keyboard (Shift+Enter on a song): picked up (the dragged look), ↑ / ↓ move it a place at a time,
 // the others making room; Enter (or Shift+Enter) puts it down, gliding into place; Esc puts it back. While it's picked
-// up, Enter only puts it down (it never plays), and the list keeps the arrows (data-moving: lib/arrowNav.ts).
+// up, Enter only puts it down (it never plays), and the list keeps the arrows (data-moving: the kit's arrowNav).
 const keyMoving = ref(false)
 function lastPlace() {
   const later = props.songs.findIndex((s) => s.later)

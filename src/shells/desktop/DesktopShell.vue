@@ -5,7 +5,7 @@
  * at the bottom (except on Now playing), and Melue's dialogs.
  */
 import { ConfirmHost, CopyMenu, ReportDialog, UpdateDialog } from '@kael/kit'
-import { DesktopFrame, TopBar } from '@kael/kit/shell'
+import { DesktopFrame, ShortcutsDialog, TopBar } from '@kael/kit/shell'
 import { provide } from 'vue'
 import { useRoute } from 'vue-router'
 import { backLabel, goBack } from '@/router'
@@ -16,11 +16,10 @@ import { playlistPicker } from '@/player/playlistPicker'
 import { followOnlyHere } from '@/library/onlyHere'
 import { followSharedSettings } from '@/settings/sharedSettings'
 import DropSongs from '@/settings/DropSongs.vue'
-import KeyboardShortcuts from './KeyboardShortcuts.vue'
 import FirstStartGuide from '@/components/firstStart/FirstStartGuide.vue'
 import WhatsNew from '@/components/whatsNew/WhatsNew.vue'
 import RemoteAsk from '@/components/player/RemoteAsk.vue'
-import { startHotkeys } from '@/lib/hotkeys'
+import { SHORTCUTS, startHotkeys } from '@/lib/hotkeys'
 import PlayerBar from './PlayerBar.vue'
 import AppToasts from '../AppToasts.vue'
 import SyncChip from './SyncChip.vue'
@@ -68,7 +67,7 @@ startHotkeys()
     <!-- Copy, for selected text or an error tip (the kit's startCopyMenu, main.ts). -->
     <CopyMenu />
     <!-- Keyboard shortcuts (lib/hotkeys.ts) and their list (?). -->
-    <KeyboardShortcuts />
+    <ShortcutsDialog :groups="SHORTCUTS" app="Melue" />
     <!-- Report a bug (About, or Ctrl+Shift+B). -->
     <ReportDialog />
     <FirstStartGuide />

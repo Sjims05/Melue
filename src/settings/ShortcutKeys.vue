@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A shortcut's keys, as key caps (KeyboardShortcuts.vue's look); clicked, the next keys pressed are the new ones (with
+ * A shortcut's keys, as key caps (the kit's ShortcutsDialog's look); clicked, the next keys pressed are the new ones (with
  * Ctrl, Alt or the Windows key: a key alone would be taken from every app). Esc: as it was; Backspace: none.
  * `keys`: as the shortcut plugin reads them ("Control+Alt+ArrowUp"; the keys by their place, as KeyboardEvent.code).
  */
