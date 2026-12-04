@@ -1,153 +1,38 @@
-# A release: pushing a .0 version tag (v1.1.0) builds Melue for Windows here; a patch version (v1.0.2) is released
-# only when chosen, with Run workflow on GitHub for its tag (`gh workflow run release.yml -f tag=v1.0.2`). It signs
-# its update with Melue's key (the repository secret TAURI_SIGNING_PRIVATE_KEY) and makes a draft release with the
-# installer, the update and latest.json, its notes from CHANGELOG.md. Publishing the draft (on GitHub) makes it the
-# latest release: installed copies then update to it (src/lib/updates.ts). Drafts and pre-releases never reach them.
+# A release: pushing a .0 version tag (v1.2.0) builds Melue for Windows and Android; a patch version (v1.1.15) is
+# released only when chosen, with Run workflow on GitHub for its tag (`gh workflow run release.yml -f tag=v1.1.15`).
+# The steps are the KAEL apps' shared release (Sjims05/kael-workflows): a draft release with the installer, the
+# update and latest.json, the phone's APK, its notes from CHANGELOG.md. Publishing the draft (on GitHub) makes it the
+# latest release: installed copies then update to it (src/lib/updates.ts, src-tauri/src/phone_update.rs). Drafts and
+# pre-releases never reach them.
+#
+# Secrets in this repo: TAURI_SIGNING_PRIVATE_KEY, the updater's key; ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD, ANDROID_STORE_PASSWORD, the Android release key (Android installs an update only when it's
+# signed like the installed app); KIT_TOKEN, read access to kael-kit (private): a fine-grained token with Contents:
+# read on it.
 name: Release
 
 on:
   push:
-    # (A tag push's run is named after its version commit, "v1.1.0: …"; a run by hand only "Release".)
+    # (A tag push's run is named after its version commit, "v1.2.0: …"; a run by hand only "Release".)
     tags: ['v*.*.0']
-  # By hand (Actions → Release → Run workflow): the tag to build (an existing one, say v0.6.0).
+  # By hand (Actions → Release → Run workflow): the tag to build (an existing one, say v1.1.15).
   workflow_dispatch:
     inputs:
       tag:
-        description: The version tag to build (v0.6.0)
+        description: The version tag to build (v1.1.15)
         required: true
 
-# The tag built: the pushed one, or the one asked for.
-env:
-  TAG: ${{ inputs.tag || github.ref_name }}
-
 jobs:
-  windows:
-    runs-on: windows-latest
+  release:
+    uses: Sjims05/kael-workflows/.github/workflows/tauri-release.yml@v1.1.0
     permissions:
       contents: write
-    steps:
-      # Melue, and its player plugin beside it (as on the development PC: ../tauri-plugin-native-audio).
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-          path: melue
-      - uses: actions/checkout@v7
-        with:
-          repository: Sjims05/tauri-plugin-native-audio
-          path: tauri-plugin-native-audio
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: melue/src-tauri -> target
-
-      # The version's notes: its section of CHANGELOG.md, without the heading.
-      - name: Release notes
-        id: notes
-        shell: bash
-        run: |
-          version="${TAG#v}"
-          {
-            echo 'text<<END_OF_NOTES'
-            awk -v v="$version" '/^## /{ p = index($0, "## " v " ") == 1; next } p' melue/CHANGELOG.md
-            echo 'END_OF_NOTES'
-          } >> "$GITHUB_OUTPUT"
-
-      # Without the private test-build helper (tauri-dev-scripts: installing on a phone over USB), which a release
-      # doesn't need and this machine can't fetch.
-      - name: Install packages
-        working-directory: melue
-        shell: bash
-        run: |
-          npm pkg delete devDependencies.tauri-dev-scripts
-          npm install --no-audit --no-fund
-
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          projectPath: melue
-          tagName: ${{ env.TAG }}
-          releaseName: Melue ${{ env.TAG }}
-          releaseBody: ${{ steps.notes.outputs.text }}
-          releaseDraft: true
-          includeUpdaterJson: true
-
-  # The phone's APK, added to the same draft release (phones update from it: src-tauri/src/phone_update.rs). Signed
-  # with Melue's Android release key (the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
-  # ANDROID_STORE_PASSWORD): Android installs an update only when it's signed like the installed app.
-  android:
-    needs: windows
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-          path: melue
-      - uses: actions/checkout@v7
-        with:
-          repository: Sjims05/tauri-plugin-native-audio
-          path: tauri-plugin-native-audio
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: melue/src-tauri -> target
-
-      - name: Signing key
-        shell: bash
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-        run: |
-          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          {
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-            echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$STORE_PASSWORD"
-          } > melue/src-tauri/gen/android/keystore.properties
-
-      - name: Install packages
-        working-directory: melue
-        shell: bash
-        run: |
-          npm pkg delete devDependencies.tauri-dev-scripts
-          npm install --no-audit --no-fund
-
-      - name: Build the APK
-        working-directory: melue
-        shell: bash
-        run: |
-          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          # The official app (not the test build, Melue Dev: build.gradle.kts).
-          export MELUE_RELEASE=1
-          npx tauri android build --apk --target aarch64
-
-      - name: Add it to the release
-        working-directory: melue
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          version="${TAG#v}"
-          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "Melue_${version}_android.apk"
-          gh release upload "$TAG" "Melue_${version}_android.apk" --clobber
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      app: Melue
+      android: true
+      # The official app, not the test build Melue Dev (src-tauri/gen/android/app/build.gradle.kts).
+      official-env: MELUE_RELEASE
+      # The player plugin, beside Melue as on the development PC (../tauri-plugin-native-audio).
+      beside: Sjims05/tauri-plugin-native-audio
+    secrets: inherit
