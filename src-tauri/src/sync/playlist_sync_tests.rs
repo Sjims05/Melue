@@ -392,7 +392,12 @@ fn a_synced_playlists_cover_goes_to_the_other_devices_and_so_does_reverting_it()
     desktop.lib().set_playlist_cover(mine, &picture).unwrap();
     assert!(sync_covers(&desktop, &share).is_empty());
     assert_eq!(sync_covers(&phone, &share), [phone.playlist_id("Mix")]);
-    assert!(custom_cover(&phone, "Mix").is_some(), "the phone has the cover");
+    assert_eq!(custom_cover(&phone, "Mix"), custom_cover(&desktop, "Mix"), "the phone has the same picture");
+    assert!(custom_cover(&phone, "Mix").unwrap().ends_with(".webp"));
+    // On the share as WebP, and as a JPEG for Melue before 1.1.16.
+    let files = share.all_files();
+    let on_share = |kind: &str| files.iter().filter(|f| f.starts_with(".melue/covers/") && f.ends_with(kind)).count();
+    assert_eq!((on_share(".webp"), on_share(".jpg")), (1, 1));
     assert!(phone.playlist("Mine").is_none());
     // Nothing more to do on either side.
     assert!(sync_covers(&phone, &share).is_empty());
@@ -405,6 +410,34 @@ fn a_synced_playlists_cover_goes_to_the_other_devices_and_so_does_reverting_it()
     assert_eq!(sync_covers(&desktop, &share), [mix]);
     assert!(custom_cover(&desktop, "Mix").is_none());
     assert!(custom_cover(&desktop, "Mine").is_some(), "the one only here keeps its own");
+}
+
+#[test]
+fn a_cover_from_melue_before_webp_is_taken_from_its_jpeg() {
+    let share = TestShare::new("devices-old-cover");
+    let desktop = Device::new("desktop", &["A"]);
+    let phone = Device::new("phone", &["A"]);
+    desktop.make_playlist("Mix", &["A"]);
+    desktop.sync(&share);
+    phone.sync(&share);
+    let picture = std::fs::read(crate::library::testkit::sample("cover.png")).unwrap();
+    desktop.lib().set_playlist_cover(desktop.playlist_id("Mix"), &picture).unwrap();
+    sync_covers(&desktop, &share);
+    // An older Melue changes it later: a JPEG of its own, and a description without `webp` (the WebP stays behind).
+    let json = share.all_files().into_iter().find(|f| f.starts_with(".melue/covers/") && f.ends_with(".json")).unwrap();
+    let key = json.trim_end_matches(".json").to_string();
+    let other = image::RgbImage::from_pixel(40, 40, image::Rgb([200, 10, 10]));
+    let mut jpeg = Vec::new();
+    image::DynamicImage::ImageRgb8(other).write_to(&mut std::io::Cursor::new(&mut jpeg), image::ImageFormat::Jpeg).unwrap();
+    use crate::share::Share as _;
+    share.share.write(&format!("{key}.jpg"), &jpeg).unwrap();
+    let later = crate::library::now_ms() + 60_000;
+    share.share.write(&json, format!(r#"{{"changedAtMs":{later},"changedBy":"old","picture":true}}"#).as_bytes()).unwrap();
+    assert_eq!(sync_covers(&phone, &share), [phone.playlist_id("Mix")]);
+    let taken = custom_cover(&phone, "Mix").unwrap();
+    assert_ne!(Some(taken.clone()), custom_cover(&desktop, "Mix"), "the older device's picture, not the WebP left behind");
+    let path = phone.lib().cover_path(&taken).unwrap();
+    assert_eq!(image::image_dimensions(path).unwrap(), (40, 40));
 }
 
 #[test]

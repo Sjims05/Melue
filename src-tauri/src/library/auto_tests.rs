@@ -89,7 +89,7 @@ fn four_tabs_built_from_the_library() {
     assert!(wall.id.starts_with("album:") && wall.playable);
     assert_eq!(items(&wall.children), vec![one, two]);
     assert_eq!(wall.subtitle.as_deref(), Some("Pink Floyd · 1979"));
-    assert!(wall.artwork_url.as_deref().is_some_and(|a| a.ends_with("-1000.jpg")));
+    assert!(wall.artwork_url.as_deref().is_some_and(|a| a.ends_with(".webp")));
 
     // Artists: one list of their songs each (featured ones too), sorted without accents.
     let artists = folders(&library.root[3].children);

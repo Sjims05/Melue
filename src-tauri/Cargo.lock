@@ -2495,7 +2495,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.61.2",
 ]
 
 [[package]]
@@ -2983,8 +2983,8 @@ dependencies = [
 
 [[package]]
 name = "kael-kit"
-version = "0.4.14"
-source = "git+https://github.com/Sjims05/kael-kit#a1c84c8831eb79658a0272a2868d18dfbe66e839"
+version = "0.5.0"
+source = "git+https://github.com/Sjims05/kael-kit#fd756f8315a1de30267c028d08138a5b9f552364"
 dependencies = [
  "aho-corasick",
  "futures-executor",
@@ -3281,7 +3281,7 @@ dependencies = [
 
 [[package]]
 name = "melue"
-version = "1.1.15"
+version = "1.1.16"
 dependencies = [
  "aes-gcm 0.10.3",
  "axum",
@@ -6129,8 +6129,8 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-kael"
-version = "0.4.14"
-source = "git+https://github.com/Sjims05/kael-kit#a1c84c8831eb79658a0272a2868d18dfbe66e839"
+version = "0.5.0"
+source = "git+https://github.com/Sjims05/kael-kit#fd756f8315a1de30267c028d08138a5b9f552364"
 dependencies = [
  "serde",
  "serde_json",
@@ -6150,9 +6150,10 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-native-audio"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "cpal",
+ "image",
  "rtrb",
  "rubato",
  "serde",

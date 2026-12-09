@@ -1,7 +1,8 @@
 //! Playlists' own covers across devices: the synced ones (Melue's own playlists that sync, and linked playlists
-//! whose file is in the synced folder, so every device has them). Each has two files on the share,
-//! `.melue/covers/<key>.json` (when it changed, by which device, whether there's a picture) and `<key>.jpg` (the
-//! picture). The newest change wins: a new cover or Revert to default cover. Covers of playlists only on this
+//! whose file is in the synced folder, so every device has them). Each has its files on the share:
+//! `.melue/covers/<key>.json` (when it changed, by which device, whether there's a picture) and the picture,
+//! `<key>.webp` (the cover as Melue keeps it, since 1.1.16) and `<key>.jpg` (a JPEG of it, for Melue before 1.1.16;
+//! drop it once every device has 1.1.16). The newest change wins: a new cover or Revert to default cover. Covers of playlists only on this
 //! device (or linked to a file in a folder only here) stay here.
 //!
 //! The key: `p-<sync id>` for Melue's playlists, `f-<hash of the file's path in the synced folder>` for linked ones.
@@ -9,7 +10,6 @@
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
-use crate::library::covers::{file_name, LARGE};
 use crate::library::{err, Folder, Library, Result};
 use crate::share::{Share, ShareError};
 
@@ -25,6 +25,17 @@ pub struct CoverFile {
     pub changed_by: String,
     /// False: reverted to the default cover.
     pub picture: bool,
+    /// The picture is in `<key>.webp` too (written by 1.1.16 and later; a device before it writes only the JPEG,
+    /// and leaves this out).
+    pub webp: bool,
+}
+
+/// A cover as a JPEG, for Melue before 1.1.16.
+fn jpeg(bytes: &[u8]) -> Result<Vec<u8>> {
+    let image = image::load_from_memory(bytes).map_err(err)?;
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90).encode_image(&image.to_rgb8()).map_err(err)?;
+    Ok(out)
 }
 
 /// A synced playlist here and its cover.
@@ -93,7 +104,8 @@ pub fn sync_covers(library: &Library, share: &dyn Share, folder: &Folder, me: &s
         match (mine, theirs) {
             // Changed on another device since: theirs comes here.
             (mine, Some(theirs)) if mine.is_none_or(|mine| theirs.changed_at_ms > mine) => {
-                let picture = if theirs.picture { Some(share.read(&format!("{DIR}/{}.jpg", here.key)).map_err(|e| e.to_string())?) } else { None };
+                let kind = if theirs.webp { "webp" } else { "jpg" };
+                let picture = if theirs.picture { Some(share.read(&format!("{DIR}/{}.{kind}", here.key)).map_err(|e| e.to_string())?) } else { None };
                 library.take_cover(here.id, picture.as_deref(), theirs.changed_at_ms - ahead_ms)?;
                 changed.push(here.id);
             }
@@ -101,11 +113,19 @@ pub fn sync_covers(library: &Library, share: &dyn Share, folder: &Folder, me: &s
             // without it).
             (Some(mine), theirs) if theirs.as_ref().is_none_or(|theirs| mine > theirs.changed_at_ms) => {
                 share.create_dir_all(DIR)?;
+                let mut webp = false;
                 if let Some(cover) = &here.cover {
-                    let bytes = std::fs::read(library.covers_dir().join(file_name(cover, LARGE))).map_err(err)?;
-                    share.write(&format!("{DIR}/{}.jpg", here.key), &bytes)?;
+                    let path = library.cover_path(cover).ok_or_else(|| format!("cover {cover} isn't kept here"))?;
+                    let bytes = std::fs::read(&path).map_err(err)?;
+                    if path.extension().is_some_and(|e| e == "webp") {
+                        share.write(&format!("{DIR}/{}.webp", here.key), &bytes)?;
+                        share.write(&format!("{DIR}/{}.jpg", here.key), &jpeg(&bytes)?)?;
+                        webp = true;
+                    } else {
+                        share.write(&format!("{DIR}/{}.jpg", here.key), &bytes)?;
+                    }
                 }
-                let file = CoverFile { changed_at_ms: mine, changed_by: me.to_string(), picture: here.cover.is_some() };
+                let file = CoverFile { changed_at_ms: mine, changed_by: me.to_string(), picture: here.cover.is_some(), webp };
                 share.write(&json, &serde_json::to_vec(&file).map_err(err)?)?;
             }
             _ => {}

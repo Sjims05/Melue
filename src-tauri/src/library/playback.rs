@@ -16,7 +16,7 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri_plugin_native_audio::QueueItem;
 
-use super::covers::{self, LARGE};
+
 use super::tracks::{track_row, Track, TRACK_COLUMNS};
 use super::{err, now_ms, Library, Result};
 
@@ -226,7 +226,7 @@ impl Library {
             title: Some(r.get(4)?),
             artist: r.get(5)?,
             album: r.get(6)?,
-            artwork_url: cover.map(|c| self.covers_dir().join(covers::file_name(&c, LARGE)).to_string_lossy().into_owned()),
+            artwork_url: cover.and_then(|c| self.cover_path(&c)).map(|p| p.to_string_lossy().into_owned()),
         })
     }
 

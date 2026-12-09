@@ -74,7 +74,7 @@ fn queue_items_are_ready_to_play() {
     assert_eq!((one.artist.as_deref(), one.album.as_deref()), (Some("Artist"), Some("Album")));
     assert!(std::path::Path::new(&one.src).is_file(), "{}", one.src);
     let artwork = one.artwork_url.as_deref().unwrap();
-    assert!(artwork.ends_with("-1000.jpg") && std::path::Path::new(artwork).is_file(), "{artwork}");
+    assert!(artwork.ends_with(".webp") && std::path::Path::new(artwork).is_file(), "{artwork}");
     assert_eq!(items[1].artwork_url, None);
 
     // Missing songs and switched-off folders aren't played.

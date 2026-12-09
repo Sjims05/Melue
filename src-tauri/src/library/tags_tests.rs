@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime};
 
-use super::covers::{self, LARGE, SMALL};
+use super::covers::{self, SMALL};
 use super::scan::{cover_rank, find_folder_cover, list_folder, ScanSummary};
 use super::tags::open_local;
 use super::testkit::{MusicFolder, Tags, TestLibrary};
@@ -28,8 +28,9 @@ fn column<T: rusqlite::types::FromSql>(t: &TestLibrary, path: &str, column: &str
     t.library.conn().query_row(&sql, [path], |r| r.get(0)).unwrap()
 }
 
+/// The covers kept (not their smaller copies).
 fn cover_files(t: &TestLibrary) -> usize {
-    std::fs::read_dir(t.library.covers_dir()).map_or(0, |d| d.count())
+    std::fs::read_dir(t.library.covers().dir()).map_or(0, |d| d.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".webp")).count())
 }
 
 fn covers(t: &TestLibrary) -> i64 {
@@ -172,15 +173,22 @@ fn an_album_shares_one_cover_in_two_sizes() {
     let f = folder(&t, &m);
     scan(&t, &f, &m);
     assert_eq!(covers(&t), 2);
-    assert_eq!(cover_files(&t), 4);
+    assert_eq!(cover_files(&t), 2);
     let album = track(&t, "Album/01.wav").cover.unwrap();
     assert!((2..=10).all(|n| track(&t, &format!("Album/{n:02}.wav")).cover.as_deref() == Some(album.as_str())));
 
-    // The 1500 x 1200 picture: 1000 x 800 and 300 x 240. The 400 px one is smaller than large: kept as is.
+    // The 1500 x 1200 picture: kept at 1000 x 800, its copy for lists no bigger (a flat colour like this one is
+    // smaller kept whole than as a 300 px copy: then the copy is the picture). The 400 px one is smaller than 1000:
+    // kept as is.
     let big = track(&t, "Big/song.wav").cover.unwrap();
-    let size = |file: &str, px| image::image_dimensions(t.library.covers_dir().join(covers::file_name(file, px))).unwrap();
-    assert_eq!((size(&big, LARGE), size(&big, SMALL)), ((1000, 800), (300, 240)));
-    assert_eq!((size(&album, LARGE), size(&album, SMALL)), ((400, 400), (300, 300)));
+    let path = |file: &str, px| t.library.covers().path(file, px).unwrap();
+    let size = |file: &str, px| image::image_dimensions(path(file, px)).unwrap();
+    let bytes = |file: &str, px| std::fs::metadata(path(file, px)).unwrap().len();
+    assert_eq!((size(&big, None), size(&album, None)), ((1000, 800), (400, 400)));
+    assert!(bytes(&big, Some(SMALL)) <= bytes(&big, None) && bytes(&album, Some(SMALL)) <= bytes(&album, None));
+    // Its own size, as found.
+    let own: (i64, i64) = t.library.conn().query_row("SELECT width, height FROM covers WHERE file = ?1", [&big], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!(own, (1500, 1200));
 }
 
 #[test]
@@ -205,13 +213,13 @@ fn a_folder_cover_is_used_when_the_song_has_none() {
     let replaced = track(&t, "Album/plain.wav").cover.unwrap();
     assert_ne!(replaced, plain);
     assert_eq!(track(&t, "Album/own.wav").cover.unwrap(), own);
-    assert_eq!((covers(&t), cover_files(&t)), (2, 4));
+    assert_eq!((covers(&t), cover_files(&t)), (2, 2));
 
     // And removed: no cover.
     m.remove("Album/folder.png");
     scan(&t, &f, &m);
     assert_eq!(track(&t, "Album/plain.wav").cover, None);
-    assert_eq!((covers(&t), cover_files(&t)), (1, 2));
+    assert_eq!((covers(&t), cover_files(&t)), (1, 1));
 }
 
 #[test]
@@ -261,13 +269,44 @@ fn only_cover_files_are_served() {
     let f = folder(&t, &m);
     scan(&t, &f, &m);
     let cover = track(&t, "a.wav").cover.unwrap();
-    let dir = t.library.covers_dir();
-    let ok = covers::serve(dir, &format!("/{}", covers::file_name(&cover, SMALL)));
-    assert_eq!((ok.status().as_u16(), ok.headers()["Content-Type"].to_str().unwrap()), (200, "image/jpeg"));
+    let serve = |address: &str| covers::serve(t.library.covers(), &address.parse().unwrap());
+    let ok = serve(&format!("cover://localhost/{cover}?w=300"));
+    assert_eq!((ok.status().as_u16(), ok.headers()["Content-Type"].to_str().unwrap()), (200, "image/webp"));
     assert!(!ok.body().is_empty());
-    for bad in ["/../library.db", "/library.db", &format!("/{cover}-50.jpg"), "/"] {
-        assert_eq!(covers::serve(dir, bad).status().as_u16(), 404, "{bad}");
+    for bad in ["cover://localhost/../library.db", "cover://localhost/library.db", &format!("cover://localhost/{cover}-50.jpg"), "cover://localhost/"] {
+        assert_eq!(serve(bad).status().as_u16(), 404, "{bad}");
     }
+}
+
+#[test]
+fn covers_from_before_webp_are_served_until_made_webp_once() {
+    let t = TestLibrary::new("tags-old-covers");
+    let m = t.music_folder("Music");
+    m.add("a.wav", &Tags { cover: true, ..Tags::default() });
+    let f = folder(&t, &m);
+    scan(&t, &f, &m);
+    // As Melue before 1.1.16 kept it: `<file>-300.jpg` and `-1000.jpg`, `file` without a type.
+    let old = "0123456789abcdef0123456789abcdef";
+    let dir = t.library.covers().dir().to_path_buf();
+    for (px, shade) in [(300, 10), (1000, 20)] {
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(px, px, image::Rgb([shade, 100, 200]))).save(dir.join(format!("{old}-{px}.jpg"))).unwrap();
+    }
+    t.library.conn().execute("UPDATE covers SET file = ?1", [old]).unwrap();
+    let serve = |address: &str| covers::serve(t.library.covers(), &address.parse().unwrap());
+    let small = serve(&format!("cover://localhost/{old}?w=300"));
+    assert_eq!((small.status().as_u16(), image::load_from_memory(small.body()).unwrap().width()), (200, 300));
+    assert_eq!(image::load_from_memory(serve(&format!("cover://localhost/{old}")).body()).unwrap().width(), 1000);
+    assert!(t.library.cover_path(old).unwrap().is_file());
+
+    // Made WebP: from the 1000 px one, `file` its id; the JPEGs go when the page has been told.
+    assert_eq!(t.library.convert_covers().unwrap(), [old]);
+    let now = track(&t, "a.wav").cover.unwrap();
+    assert!(now.ends_with(".webp"), "{now}");
+    assert_eq!(image::image_dimensions(t.library.cover_path(&now).unwrap()).unwrap(), (1000, 1000));
+    t.library.remove_old_covers(&[old.to_string()]);
+    assert!(!dir.join(format!("{old}-1000.jpg")).exists());
+    // Once: nothing more to do.
+    assert!(t.library.convert_covers().unwrap().is_empty());
 }
 
 #[test]

@@ -15,7 +15,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_native_audio::{Library as AutoLibrary, LibraryChild, LibraryFolder, LibraryItem, NativeAudioExt};
 
-use super::covers::{self, LARGE};
+
 use super::{Library, Result};
 use kael_kit::guard::Locked;
 
@@ -95,7 +95,7 @@ impl Library {
                 None => artist,
             };
             albums.push(LibraryChild::Folder(LibraryFolder {
-                artwork_url: album.cover.map(|c| self.covers_dir().join(covers::file_name(&c, LARGE)).to_string_lossy().into_owned()),
+                artwork_url: album.cover.and_then(|c| self.cover_path(&c)).map(|p| p.to_string_lossy().into_owned()),
                 ..folder(source, album.title, Some(subtitle), children)
             }));
         }

@@ -68,7 +68,7 @@ pub use folders::{Folder, FolderKind};
 pub use tracks::{Album, AlbumPage, AlbumSort, Artist, ArtistPage, ArtistSort, Track, TrackSort};
 
 use std::fmt::Display;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
 
@@ -96,8 +96,11 @@ pub struct Library {
     /// Albums and artists need building again even if a scan changes nothing: at start-up (new rules in an
     /// app update) and after a folder's songs were removed. See grouping.rs.
     regroup_needed: AtomicBool,
-    /// Where the covers are kept (covers.rs): a `covers` folder next to the database.
-    covers_dir: PathBuf,
+    /// The covers' shelf (covers.rs): a `covers` folder next to the database.
+    covers: kael_kit::images::Images,
+    /// Held while a cover is stored and recorded, and while unused ones are cleaned (covers.rs): a cleaning never
+    /// sees a cover's file before its row. Taken before the database.
+    covers_lock: Mutex<()>,
 }
 
 impl Library {
@@ -114,8 +117,8 @@ impl Library {
         let reader = Connection::open(path).map_err(err)?;
         // Only reading: a write by mistake fails instead of bypassing `conn`'s lock.
         reader.execute_batch("PRAGMA query_only = ON; PRAGMA foreign_keys = ON;").map_err(err)?;
-        let covers_dir = path.parent().unwrap_or(Path::new(".")).join("covers");
-        Ok(Self { conn: Mutex::new(conn), reader: Mutex::new(reader), regroup_needed: AtomicBool::new(true), covers_dir })
+        let covers = covers::shelf(path.parent().unwrap_or(Path::new(".")).join("covers"));
+        Ok(Self { conn: Mutex::new(conn), reader: Mutex::new(reader), regroup_needed: AtomicBool::new(true), covers, covers_lock: Mutex::new(()) })
     }
 
     pub(crate) fn conn(&self) -> MutexGuard<'_, Connection> {

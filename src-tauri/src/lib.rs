@@ -97,12 +97,12 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(share::commands::SessionPasswords::default())
         .manage(sync::scheduler::Syncing::default())
-        // Covers for the UI: cover://localhost/<file>-300.jpg (src/library's coverUrl makes these).
+        // Covers for the UI: cover://localhost/<id>?w=300 (src/library's coverUrl makes these).
         .register_asynchronous_uri_scheme_protocol("cover", |ctx, request, responder| {
             use tauri::Manager;
-            let covers = ctx.app_handle().state::<library::Library>().covers_dir().to_path_buf();
-            let path = request.uri().path().to_string();
-            tauri::async_runtime::spawn_blocking(move || responder.respond(library::covers::serve(&covers, &path)));
+            let covers = ctx.app_handle().state::<library::Library>().covers().clone();
+            let uri = request.uri().clone();
+            tauri::async_runtime::spawn_blocking(move || responder.respond(library::covers::serve(&covers, &uri)));
         })
         .setup(|app| {
             use tauri::Manager;
@@ -123,6 +123,8 @@ pub fn run() {
             // Scanning: once now (start-up, in the background), and after changes on Android.
             app.manage(library::scanner::Scanner::default());
             library::scanner::start(app.handle());
+            // Covers from before 1.1.16 made WebP, once, in the background (covers.rs).
+            library::covers::start(app.handle());
             // Android Auto's library: sent now and after changes (Android only).
             app.manage(library::auto::AutoSender::default());
             library::auto::start(app.handle());

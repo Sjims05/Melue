@@ -54,6 +54,12 @@ export async function startNowPlaying() {
   nowPlaying.liked = new Set(await library.likedIds().catch(() => []))
   await library.onChange(async (change) => {
     if (change.reason === 'likes') nowPlaying.liked = new Set(await library.likedIds().catch(() => []))
+    // The songs shown here, read again when the library changed them (a scan: their tags, their cover), or all of them
+    // when it doesn't say which (folders: covers made WebP, say). Replaced once read, so nothing shows blank meanwhile.
+    if (change.reason !== 'scan' && change.reason !== 'folders') return
+    const ids = change.tracks.length ? change.tracks.filter((id) => nowPlaying.tracks.has(id)) : [...nowPlaying.tracks.keys()]
+    if (ids.length === 0) return
+    for (const t of await library.tracksByIds(ids).catch(() => [])) nowPlaying.tracks.set(t.id, markRaw(t))
   })
   await player.onState(applyState)
   // A few times a second while playing, also with the window in the background (on a second screen: WebView2 is told

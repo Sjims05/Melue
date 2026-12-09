@@ -159,6 +159,6 @@ fn a_playlist_gets_its_own_cover_and_keeps_it_when_covers_are_cleaned() {
     let with = t.library.set_playlist_cover(p, &picture).unwrap();
     let cover = with.custom_cover.clone().expect("its own cover");
     t.library.clean_covers().unwrap();
-    assert!(t.library.covers_dir().join(super::covers::file_name(&cover, 300)).exists(), "kept by the cleaning");
+    assert!(t.library.cover_path(&cover).is_some_and(|p| p.is_file()), "kept by the cleaning");
     assert_eq!(t.library.clear_playlist_cover(p).unwrap().custom_cover, None);
 }

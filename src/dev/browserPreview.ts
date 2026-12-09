@@ -272,7 +272,7 @@ export function installBrowserPreview() {
   // Covers set here are blob addresses (library_set_playlist_cover): the picture, whatever size is asked for.
   ;(window as unknown as { __TAURI_INTERNALS__: Record<string, unknown> }).__TAURI_INTERNALS__ ??= {}
   ;(window as unknown as { __TAURI_INTERNALS__: Record<string, unknown> }).__TAURI_INTERNALS__.convertFileSrc = (path: string) =>
-    path.startsWith('blob:') ? path.replace(/-(300|1000)\.jpg$/, '') : `https://cover.localhost/${encodeURIComponent(path)}`
+    path.startsWith('blob:') ? path : `https://cover.localhost/${encodeURIComponent(path)}`
   mockIPC(
     async (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>

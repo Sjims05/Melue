@@ -377,9 +377,12 @@ export interface FolderCovers {
   permission: 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale'
 }
 
-/** The address of a cover: small (300 px, lists and grids) or large (1000 px, the player). */
-export const coverUrl = (cover: string, size: 'small' | 'large' = 'small') =>
-  convertFileSrc(`${cover}-${size === 'small' ? 300 : 1000}.jpg`, 'cover')
+/** The address of a cover: small (300 px wide, lists and grids) or large (at most 1000 px, the player). */
+export const coverUrl = (cover: string, size: 'small' | 'large' = 'small') => {
+  const url = convertFileSrc(cover, 'cover')
+  // (The browser preview's covers are blob addresses: the picture itself, at any size.)
+  return size === 'small' && !url.startsWith('blob:') ? `${url}?w=300` : url
+}
 
 /**
  * A song whose file can't be found (deleted, moved, or on a drive that isn't there now): kept in the library, with its
